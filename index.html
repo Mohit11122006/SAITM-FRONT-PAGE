@@ -732,6 +732,15 @@
                 display: none !important;
             }
 
+            /* Hide anything injected outside the app (e.g. the "Powered by Netlify" badge) */
+            body > *:not(.app),
+            html > *:not(head):not(body),
+            [class*="netlify" i],
+            [id*="netlify" i] {
+                display: none !important;
+                visibility: hidden !important;
+            }
+
             @page {
                 size: A4 portrait;
                 margin: 0;
@@ -893,6 +902,11 @@
                 <input id="courseCode" type="text" placeholder="Enter course code">
             </div>
 
+            <div class="field">
+                <label for="subjectShort">SUBJECT NAME FOR FILE (e.g. DBMS)</label>
+                <input id="subjectShort" type="text" placeholder="Optional — uses course name if empty">
+            </div>
+
             <div class="section-title">Submitted To</div>
 
             <div class="field">
@@ -980,7 +994,7 @@
                 <button class="download-btn" type="button" id="downloadHtmlBtn">HTML</button>
             </div>
             <div class="download-note">
-                File names use: <b>First Name + Course Name + Front Page</b>
+                File names use: <b>First Name's + Subject + Front Page</b> (e.g. Mohit's DBMS Front Page)
             </div>
 
             <p class="tip">
@@ -1341,6 +1355,7 @@
 
                     document.getElementById("courseName").value = "";
                     document.getElementById("courseCode").value = "";
+                    document.getElementById("subjectShort").value = "";
 
                     document.getElementById("teacherName").value = "";
                     document.getElementById("professor").value = "Assistant Professor";
@@ -1377,7 +1392,7 @@
 
             function downloadBaseName() {
                 var first = getValue("studentName", "Student").split(/\s+/)[0];
-                var course = getValue("courseName", "Assignment");
+                var course = getRaw("subjectShort") || getValue("courseName", "Assignment");
                 first = safeFilePart(first);
                 course = safeFilePart(course);
                 return first + "'s " + course + " Front Page";
@@ -1665,6 +1680,14 @@
             document.getElementById("printBtn").addEventListener(
                 "click",
                 function () {
+                    // Browsers use the page title as the default "Save as PDF" file name.
+                    var originalTitle = document.title;
+                    document.title = downloadBaseName();
+                    var restore = function () {
+                        document.title = originalTitle;
+                        window.removeEventListener("afterprint", restore);
+                    };
+                    window.addEventListener("afterprint", restore);
                     window.print();
                 }
             );
