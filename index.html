@@ -564,14 +564,21 @@
         }
 
         .custom-line-box input,
-        .custom-line-box select {
+        .custom-line-box select,
+        .custom-line-box textarea {
             width: 100%;
-            height: 36px;
+            min-height: 36px;
             border: 1px solid #ccc;
             border-radius: 7px;
-            padding: 0 9px;
+            padding: 9px;
             background: #fff;
-            font: 13px Arial, sans-serif;
+            font: 13px/1.45 Arial, sans-serif;
+            box-sizing: border-box;
+        }
+        .custom-line-box textarea {
+            min-height: 64px;
+            resize: vertical;
+            white-space: pre-wrap;
         }
 
         .custom-line-box input[type="range"] {
@@ -596,6 +603,12 @@
             line-height: 1.2;
         }
 
+        .custom-preview-line,
+        .custom-floating-line {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            word-break: normal;
+        }
         .custom-floating-line {
             position: absolute;
             left: 0;
@@ -976,6 +989,671 @@
                 box-shadow: none;
             }
         }
+        /* ---------- ADMIN DELETE MODAL ---------- */
+        .admin-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(12, 20, 34, .58);
+            backdrop-filter: blur(7px);
+        }
+        .admin-modal.open { display: flex; }
+        .admin-dialog {
+            width: min(420px, 100%);
+            padding: 28px;
+            border: 1px solid rgba(255,255,255,.7);
+            border-radius: 20px;
+            background: #fff;
+            box-shadow: 0 24px 80px rgba(0,0,0,.25);
+            animation: adminModalIn .2s ease-out;
+        }
+        @keyframes adminModalIn {
+            from { opacity: 0; transform: translateY(10px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .admin-modal-icon {
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            margin-bottom: 17px;
+            border-radius: 14px;
+            background: #fff2e8;
+            color: #c66a24;
+            font-size: 23px;
+        }
+        .admin-dialog h3 {
+            margin: 0 0 8px;
+            color: #172033;
+            font-size: 21px;
+            letter-spacing: -.35px;
+        }
+        .admin-dialog p {
+            margin: 0 0 18px;
+            color: #687386;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+        .admin-record-name {
+            margin: -5px 0 17px;
+            padding: 10px 12px;
+            overflow-wrap: anywhere;
+            border: 1px solid #e8edf4;
+            border-radius: 10px;
+            background: #f7f9fc;
+            color: #34445d;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .admin-pin-label {
+            display: block;
+            margin-bottom: 7px;
+            color: #303b4d;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .admin-pin-wrap { position: relative; }
+        .admin-pin-input {
+            width: 100%;
+            height: 46px;
+            padding: 0 72px 0 13px;
+            border: 1px solid #d6dce6;
+            border-radius: 10px;
+            outline: none;
+            color: #172033;
+            font: 15px Arial, sans-serif;
+            letter-spacing: .12em;
+        }
+        .admin-pin-input:focus {
+            border-color: #315b9b;
+            box-shadow: 0 0 0 3px rgba(49,91,155,.12);
+        }
+        .admin-pin-toggle {
+            position: absolute;
+            top: 5px;
+            right: 6px;
+            width: 58px;
+            height: 36px;
+            border-radius: 7px;
+            background: #f0f3f8;
+            color: #526078;
+            font-size: 11px;
+        }
+        .admin-pin-error {
+            min-height: 18px;
+            margin-top: 7px;
+            color: #c0392b;
+            font-size: 11px;
+        }
+        .admin-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            margin-top: 15px;
+        }
+        .admin-modal-actions button {
+            height: 40px;
+            padding: 0 16px;
+            border-radius: 9px;
+            font-size: 12px;
+        }
+        .admin-cancel { background: #eef1f5; color: #344054; }
+        .admin-confirm { background: #b83232; color: #fff; }
+        .admin-confirm:hover { background: #982727; }
+        @media(max-width:480px) {
+            .admin-dialog { padding: 23px; }
+            .admin-dialog h3 { font-size: 19px; }
+        }
+
+        .requested-delete-panel {
+            grid-column: 1 / -1;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid #e7eaf0;
+        }
+        .requested-delete-heading {
+            display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+            margin-bottom:12px;
+        }
+        .requested-delete-heading h3 { margin:0 0 5px; font-size:15px; color:#172033; }
+        .requested-delete-heading p { margin:0; color:#7a8494; font-size:11px; line-height:1.45; }
+        .request-count {
+            min-width:25px; height:25px; padding:0 7px; display:grid; place-items:center;
+            border-radius:999px; background:#fff1e8; color:#b65d22; font-size:11px; font-weight:800;
+        }
+        .delete-requests-list { display:flex; flex-direction:column; gap:9px; }
+        .delete-request-item {
+            padding:11px; border:1px solid #e4e8ef; border-radius:11px; background:#fbfcfe;
+        }
+        .delete-request-title { color:#253249; font-size:12px; font-weight:800; }
+        .delete-request-meta { margin-top:4px; color:#7b8493; font-size:10px; }
+        .delete-request-actions { display:flex; gap:7px; margin-top:10px; }
+        .delete-request-actions button { height:33px; padding:0 10px; border-radius:7px; font-size:10px; }
+        .request-approve { background:#b83232; color:#fff; }
+        .request-reject { background:#eaf0f8; color:#315b9b; }
+        .admin-choice-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:16px; }
+        .admin-choice-actions button { min-height:46px; height:auto; padding:10px; border-radius:10px; font-size:12px; line-height:1.35; }
+        .admin-choice-pin { background:#172033; color:#fff; }
+        .admin-choice-request { background:#eaf0f8; color:#315b9b; }
+        .admin-pin-area { margin-top:15px; }
+        .admin-modal-actions { margin-top:12px; }
+
+        /* ---------- PREMIUM MOBILE EXPERIENCE ---------- */
+        @media (max-width: 700px) {
+            html {
+                -webkit-text-size-adjust: 100%;
+                scroll-behavior: smooth;
+            }
+
+            body {
+                background: #f3f5f9;
+                color: #172033;
+                overflow-x: hidden;
+            }
+
+            .creator-bar {
+                width: calc(100% - 24px);
+                margin: 12px auto 0;
+                min-height: 54px;
+                padding: 12px 14px;
+                border-radius: 15px;
+                box-shadow: 0 7px 22px rgba(24, 42, 72, .07);
+            }
+
+            .creator-brand {
+                gap: 9px;
+            }
+
+            .creator-brand .crafted {
+                font-size: 12px;
+                letter-spacing: .01em;
+            }
+
+            .creator-brand strong {
+                margin-left: 2px;
+                font-size: 14px;
+                letter-spacing: .08em;
+            }
+
+            .creator-dot {
+                width: 8px;
+                height: 8px;
+                flex-basis: 8px;
+            }
+
+            .app {
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 16px;
+                width: 100%;
+                margin: 16px auto 28px;
+                padding: 0 12px;
+            }
+
+            .form-card,
+            .saved-card {
+                width: 100%;
+                min-width: 0;
+                border: 1px solid #e7ebf2;
+                border-radius: 20px;
+                background: #fff;
+                box-shadow: 0 8px 28px rgba(23, 39, 65, .07);
+            }
+
+            .form-card {
+                order: 1;
+                padding: 20px 16px;
+            }
+
+            .form-card h1 {
+                margin-bottom: 7px;
+                color: #172033;
+                font-size: 22px;
+                line-height: 1.2;
+                letter-spacing: -.55px;
+            }
+
+            .desc {
+                margin-bottom: 22px;
+                color: #778196;
+                font-size: 12px;
+                line-height: 1.6;
+            }
+
+            .section-title {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                margin: 23px 0 12px;
+                color: #315b9b;
+                font-size: 10px;
+                letter-spacing: .14em;
+            }
+
+            .section-title::after {
+                content: "";
+                flex: 1;
+                height: 1px;
+                background: #e9edf4;
+            }
+
+            .field {
+                min-width: 0;
+                margin-bottom: 13px;
+            }
+
+            .field label,
+            .custom-line-box .small-label {
+                margin-bottom: 7px;
+                color: #596579;
+                font-size: 10px;
+                letter-spacing: .035em;
+            }
+
+            .field input,
+            .field select,
+            .custom-line-box input:not([type="range"]),
+            .custom-line-box select,
+            .custom-line-box textarea {
+                min-width: 0;
+                min-height: 47px;
+                height: auto;
+                padding: 11px 12px;
+                border: 1px solid #dce2ec;
+                border-radius: 11px;
+                background: #fbfcfe;
+                color: #172033;
+                font: 15px/1.4 Arial, sans-serif;
+                box-shadow: inset 0 1px 2px rgba(20, 35, 60, .025);
+            }
+
+            .field input:focus,
+            .field select:focus,
+            .custom-line-box input:focus,
+            .custom-line-box select:focus,
+            .custom-line-box textarea:focus {
+                border-color: #547bb5;
+                background: #fff;
+                box-shadow: 0 0 0 3px rgba(49, 91, 155, .10);
+            }
+
+            .two {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 10px;
+            }
+
+            .next-line-option {
+                align-items: stretch;
+                gap: 8px;
+                margin: 2px 0 12px;
+            }
+
+            .check-label {
+                min-height: 43px;
+                height: auto;
+                padding: 9px 10px;
+                border-color: #e1e6ef;
+                border-radius: 10px;
+                background: #f8faff;
+                color: #46536a;
+                font-size: 11px;
+            }
+
+            .check-label input {
+                width: 17px;
+                height: 17px;
+                flex: 0 0 17px;
+            }
+
+            .next-line-option > input {
+                min-width: 0;
+                height: 43px;
+                padding: 0 10px;
+                border: 1px solid #dce2ec;
+                border-radius: 10px;
+                font-size: 13px;
+            }
+
+            .custom-line-box {
+                padding: 13px;
+                border: 1px solid #e5eaf2;
+                border-radius: 14px;
+                background: #f9faff;
+            }
+
+            .custom-line-grid,
+            .custom-line-options {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 10px;
+            }
+
+            .custom-line-box textarea {
+                min-height: 82px;
+            }
+
+            .format-row {
+                grid-template-columns: auto minmax(0, 1fr) auto;
+                gap: 8px;
+            }
+
+            .check-label,
+            .reset-format {
+                font-size: 10px;
+            }
+
+            button {
+                min-height: 45px;
+                height: auto;
+                padding: 10px 12px;
+                border-radius: 11px;
+                font-size: 12px;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .buttons {
+                gap: 9px;
+                margin-top: 20px;
+            }
+
+            .generate {
+                background: linear-gradient(135deg, #172033, #315b9b);
+                box-shadow: 0 6px 15px rgba(49, 91, 155, .20);
+            }
+
+            .clear {
+                border: 1px solid #e2e7ef;
+                background: #f2f4f8;
+                color: #46536a;
+            }
+
+            .print {
+                min-height: 48px;
+                margin-top: 9px;
+                border-radius: 12px;
+                background: linear-gradient(135deg, #315b9b, #4777bd);
+                box-shadow: 0 6px 15px rgba(49, 91, 155, .17);
+            }
+
+            .status {
+                min-height: 22px;
+                height: auto;
+                padding: 8px 2px 0;
+                line-height: 1.4;
+                overflow-wrap: anywhere;
+            }
+
+            .download-title {
+                margin-top: 20px;
+                color: #596579;
+                font-size: 10px;
+            }
+
+            .download-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .download-btn {
+                min-height: 43px;
+                border: 1px solid #e1e6ef;
+                border-radius: 10px;
+                background: #f7f9fc;
+                font-size: 11px;
+            }
+
+            .tip,
+            .download-note {
+                font-size: 10px;
+                line-height: 1.55;
+            }
+
+            .preview-wrap {
+                order: 2;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+                width: 100%;
+                min-width: 0;
+                padding: 4px 0 10px;
+                overflow: visible;
+            }
+
+            .preview-wrap .page {
+                flex: 0 0 auto;
+                zoom: calc((100vw - 24px) / 793.7);
+                box-shadow: 0 10px 30px rgba(20, 34, 56, .16);
+            }
+
+            .saved-card {
+                order: 3;
+                position: static;
+                display: block;
+                max-height: none;
+                overflow: visible;
+                padding: 19px 16px;
+            }
+
+            .saved-card h2 {
+                color: #172033;
+                font-size: 19px;
+                letter-spacing: -.3px;
+            }
+
+            .saved-group,
+            .saved-group:first-of-type {
+                margin-top: 15px !important;
+                padding-top: 14px;
+                border-top: 1px solid #edf0f5;
+            }
+
+            .saved-head {
+                margin-bottom: 10px;
+            }
+
+            .saved-head .section-title {
+                margin: 0;
+            }
+
+            .save-btn {
+                min-height: 34px;
+                height: 34px;
+                padding: 0 13px;
+                border-radius: 9px;
+                font-size: 11px;
+            }
+
+            .saved-item {
+                min-height: 55px;
+                border-radius: 11px;
+            }
+
+            .saved-use {
+                min-height: 53px;
+                padding: 10px 12px;
+            }
+
+            .saved-del {
+                width: 38px;
+                min-height: 38px;
+                height: 38px;
+                margin: 7px;
+                border-radius: 9px;
+            }
+
+            .requested-delete-panel {
+                margin-top: 18px;
+                padding-top: 17px;
+            }
+
+            .delete-request-actions {
+                flex-wrap: wrap;
+            }
+
+            .delete-request-actions button {
+                flex: 1 1 130px;
+                min-height: 40px;
+                height: auto;
+                white-space: normal;
+            }
+
+            .admin-modal {
+                padding: 14px;
+            }
+
+            .admin-dialog {
+                width: 100%;
+                max-width: 420px;
+                padding: 23px 19px;
+                border-radius: 20px;
+            }
+
+            .admin-choice-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .admin-modal-actions {
+                flex-wrap: wrap;
+            }
+
+            .admin-modal-actions button {
+                flex: 1;
+                min-height: 44px;
+            }
+        }
+
+        @media (max-width: 390px) {
+            .app {
+                padding-right: 9px;
+                padding-left: 9px;
+            }
+
+            .form-card,
+            .saved-card {
+                padding-right: 13px;
+                padding-left: 13px;
+            }
+
+            .two {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .creator-brand .crafted {
+                font-size: 11px;
+            }
+
+            .creator-brand strong {
+                font-size: 13px;
+            }
+
+            .format-row {
+                grid-template-columns: 1fr;
+                align-items: center;
+            }
+
+            .reset-format {
+                width: 100%;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .creator-bar::before,
+            .creator-bar::after,
+            .creator-dot,
+            .creator-dot::after,
+            .creator-brand strong {
+                animation: none !important;
+            }
+
+            html {
+                scroll-behavior: auto;
+            }
+        }
+
+
+        .preview-zoom-controls { display:none; }
+
+        @media (max-width: 700px) {
+            .saved-card { order: 0 !important; }
+            .form-card { order: 1 !important; }
+            .preview-wrap {
+                order: 2 !important;
+                display: block;
+                overflow: auto;
+                max-width: 100%;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                touch-action: pan-x pan-y;
+            }
+            .preview-zoom-controls {
+                position: sticky;
+                left: 0;
+                z-index: 5;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                width: 100%;
+                margin: 0 0 12px;
+                padding: 9px 10px;
+                border: 1px solid #e3e9f2;
+                border-radius: 13px;
+                background: rgba(255,255,255,.96);
+                box-shadow: 0 4px 14px rgba(23,39,65,.06);
+            }
+            .preview-zoom-controls button {
+                flex: 0 0 38px;
+                width: 38px;
+                min-height: 36px;
+                height: 36px;
+                padding: 0;
+                border: 1px solid #e2e7ef;
+                border-radius: 9px;
+                background: #f5f7fb;
+                color: #315b9b;
+                font-size: 19px;
+                line-height: 1;
+            }
+            .preview-zoom-controls #previewZoomFit {
+                flex-basis: 44px;
+                width: 44px;
+                font-size: 11px;
+                font-weight: 800;
+            }
+            .preview-zoom-controls input[type="range"] {
+                flex: 1;
+                min-width: 35px;
+                accent-color: #315b9b;
+            }
+            #previewZoomLabel {
+                flex: 0 0 38px;
+                color: #68758a;
+                text-align: right;
+                font: 10px Arial, sans-serif;
+                white-space: nowrap;
+            }
+            .preview-wrap .page {
+                margin: 0 auto 12px;
+                transform: none;
+                transform-origin: top center;
+                box-shadow: 0 10px 30px rgba(20,34,56,.16);
+            }
+        }
+
+
+        .field-with-save { display:flex; align-items:stretch; gap:8px; min-width:0; }
+        .field-with-save > input { flex:1 1 auto; min-width:0; }
+        .inline-save-btn { flex:0 0 auto; min-width:70px; height:42px; align-self:stretch; border-radius:9px; box-shadow:0 3px 9px rgba(49,91,155,.12); }
+        .inline-save-btn[hidden] { display:none !important; }
+        @media(max-width:700px) {
+            .field-with-save { gap:7px; }
+            .inline-save-btn { min-width:64px; min-height:45px; height:auto; padding:8px 10px; font-size:11px; }
+        }
+
     </style>
 </head>
 
@@ -987,6 +1665,34 @@
             <span class="creator-dot"></span>
             <span class="crafted">Crafted by <strong>MOHIT SINGH</strong></span>
         </div>
+    </div>
+
+    <div class="admin-modal" id="adminDeleteModal" aria-hidden="true">
+        <form class="admin-dialog" id="adminDeleteForm" role="dialog" aria-modal="true" aria-labelledby="adminDeleteTitle">
+            <div class="admin-modal-icon" aria-hidden="true">⌑</div>
+            <h3 id="adminDeleteTitle">Only Admin Can Delete Data</h3>
+            <p>These saved details are shared with everyone. Enter the administrator PIN to permanently delete this record.</p>
+            <div class="admin-record-name" id="adminDeleteRecord"></div>
+            <div class="admin-choice-actions" id="adminDeleteChoices">
+                <button class="admin-choice-pin" id="adminChoosePin" type="button">Enter Admin PIN</button>
+                <button class="admin-choice-request" id="adminChooseRequest" type="button">Request to Delete</button>
+            </div>
+            <div class="admin-pin-area" id="adminPinArea" hidden>
+            <label class="admin-pin-label" for="adminDeletePin">Administrator PIN</label>
+            <div class="admin-pin-wrap">
+                <input class="admin-pin-input" id="adminDeletePin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Enter admin PIN" required>
+                <button class="admin-pin-toggle" id="adminPinToggle" type="button">Show</button>
+            </div>
+            <div class="admin-pin-error" id="adminPinError" role="alert"></div>
+            <div class="admin-modal-actions">
+                <button class="admin-cancel" id="adminDeleteCancel" type="button">Back</button>
+                <button class="admin-confirm" type="submit">Confirm Delete</button>
+            </div>
+            </div>
+            <div class="admin-modal-actions" id="adminRequestCancelRow">
+                <button class="admin-cancel" id="adminRequestCancel" type="button">Cancel</button>
+            </div>
+        </form>
     </div>
 
     <div class="app">
@@ -1030,12 +1736,13 @@
                 </label>
                 <div class="field" style="margin-top:9px">
                     <label for="customLineText">CUSTOM LINE TEXT</label>
-                    <input id="customLineText" type="text" placeholder="Example: Problem Solving Skill" disabled>
+                    <textarea id="customLineText" rows="2" placeholder="Example: Problem Solving Skill&#10;Press Enter to add another line" disabled></textarea>
                 </div>
                 <div class="custom-line-grid">
                     <div>
                         <label class="small-label" for="customLinePosition">PLACE</label>
                         <select id="customLinePosition" disabled>
+                            <option value="aboveLogo">Above Logo</option>
                             <option value="belowAssignment">Below Assignment Number</option>
                             <option value="sideAssignment">Side of Assignment Number</option>
                             <option value="aboveCourse">Above Course Name</option>
@@ -1094,7 +1801,10 @@
 
             <div class="field">
                 <label for="courseName">COURSE NAME</label>
-                <input id="courseName" type="text" placeholder="Enter course name">
+                <div class="field-with-save">
+                    <input id="courseName" type="text" placeholder="Enter course name">
+                    <button class="save-btn inline-save-btn" type="button" data-save="subjects" hidden>+ Save</button>
+                </div>
             </div>
 
             <div class="field">
@@ -1111,7 +1821,10 @@
 
             <div class="field">
                 <label for="teacherName">NAME</label>
-                <input id="teacherName" type="text" placeholder="Teacher name">
+                <div class="field-with-save">
+                    <input id="teacherName" type="text" placeholder="Teacher name">
+                    <button class="save-btn inline-save-btn" type="button" data-save="teachers" hidden>+ Save</button>
+                </div>
             </div>
 
             <div class="field">
@@ -1123,7 +1836,10 @@
 
             <div class="field">
                 <label for="studentName">NAME</label>
-                <input id="studentName" type="text" placeholder="Student name">
+                <div class="field-with-save">
+                    <input id="studentName" type="text" placeholder="Student name">
+                    <button class="save-btn inline-save-btn" type="button" data-save="students" hidden>+ Save</button>
+                </div>
             </div>
 
             <div class="two">
@@ -1206,6 +1922,14 @@
 
         <!-- A4 PREVIEW -->
         <section class="preview-wrap">
+
+            <div class="preview-zoom-controls" aria-label="Front page preview zoom controls">
+                <button type="button" id="previewZoomOut" aria-label="Zoom out">−</button>
+                <input type="range" id="previewZoomRange" min="0.30" max="1.50" step="0.01" value="0.42" aria-label="Preview zoom">
+                <button type="button" id="previewZoomIn" aria-label="Zoom in">+</button>
+                <button type="button" id="previewZoomFit">Fit</button>
+                <span id="previewZoomLabel">Fit</span>
+            </div>
 
             <div class="page">
 
@@ -1312,7 +2036,6 @@
             <div class="saved-group">
                 <div class="saved-head">
                     <div class="section-title">Subjects</div>
-                    <button class="save-btn" type="button" data-save="subjects">+ Save current</button>
                 </div>
                 <div class="saved-list" id="savedSubjects"></div>
             </div>
@@ -1320,7 +2043,6 @@
             <div class="saved-group">
                 <div class="saved-head">
                     <div class="section-title">Teachers</div>
-                    <button class="save-btn" type="button" data-save="teachers">+ Save current</button>
                 </div>
                 <div class="saved-list" id="savedTeachers"></div>
             </div>
@@ -1328,7 +2050,6 @@
             <div class="saved-group">
                 <div class="saved-head">
                     <div class="section-title">Students</div>
-                    <button class="save-btn" type="button" data-save="students">+ Save current</button>
                 </div>
                 <div class="saved-list" id="savedStudents"></div>
             </div>
@@ -1336,12 +2057,78 @@
             <p class="saved-note">
                 A subject name and its code are saved together, so typing a saved code or name fills in the other one automatically.
             </p>
+
+            <div class="requested-delete-panel">
+                <div class="requested-delete-heading">
+                    <div>
+                        <h3>Requested to Delete</h3>
+                        <p>Review requests from users. Approve deletion or restore the record.</p>
+                    </div>
+                    <span id="deleteRequestCount" class="request-count">0</span>
+                </div>
+                <div id="deleteRequestsList" class="delete-requests-list">
+                    <div class="saved-empty">No deletion requests yet.</div>
+                </div>
+            </div>
         </aside>
 
     </div>
 
     <script>
         (function () {
+
+            // Mobile preview: fit-to-width by default, with slider/buttons and pinch-to-zoom.
+            var previewZoom = 1;
+            var previewFitZoom = 1;
+            var previewPinchStart = 0;
+            var previewPinchScale = 1;
+            var previewWrap = document.querySelector(".preview-wrap");
+            var previewPage = previewWrap ? previewWrap.querySelector(".page") : null;
+            var previewRange = document.getElementById("previewZoomRange");
+            var previewZoomLabel = document.getElementById("previewZoomLabel");
+
+            function setPreviewZoom(value) {
+                if (!previewPage || !previewRange) return;
+                previewZoom = Math.max(0.30, Math.min(1.50, value));
+                previewPage.style.zoom = String(previewZoom);
+                previewRange.value = String(previewZoom);
+                if (previewZoomLabel) previewZoomLabel.textContent = Math.round(previewZoom * 100) + "%";
+            }
+
+            function fitPreviewToScreen() {
+                if (!previewPage || !previewWrap || window.innerWidth > 700) return;
+                previewFitZoom = Math.max(0.30, Math.min(1.0, (previewWrap.clientWidth - 8) / 793.7));
+                setPreviewZoom(previewFitZoom);
+                if (previewZoomLabel) previewZoomLabel.textContent = "Fit";
+            }
+
+            if (previewPage && previewWrap && previewRange) {
+                document.getElementById("previewZoomOut").addEventListener("click", function () { setPreviewZoom(previewZoom - 0.10); });
+                document.getElementById("previewZoomIn").addEventListener("click", function () { setPreviewZoom(previewZoom + 0.10); });
+                document.getElementById("previewZoomFit").addEventListener("click", fitPreviewToScreen);
+                previewRange.addEventListener("input", function () { setPreviewZoom(Number(this.value)); });
+                previewWrap.addEventListener("touchstart", function (event) {
+                    if (event.touches.length === 2) {
+                        var dx = event.touches[0].clientX - event.touches[1].clientX;
+                        var dy = event.touches[0].clientY - event.touches[1].clientY;
+                        previewPinchStart = Math.hypot(dx, dy);
+                        previewPinchScale = previewZoom;
+                    }
+                }, { passive: true });
+                previewWrap.addEventListener("touchmove", function (event) {
+                    if (event.touches.length === 2 && previewPinchStart > 0) {
+                        event.preventDefault();
+                        var dx = event.touches[0].clientX - event.touches[1].clientX;
+                        var dy = event.touches[0].clientY - event.touches[1].clientY;
+                        setPreviewZoom(previewPinchScale * (Math.hypot(dx, dy) / previewPinchStart));
+                    }
+                }, { passive: false });
+                previewWrap.addEventListener("touchend", function (event) {
+                    if (event.touches.length < 2) previewPinchStart = 0;
+                }, { passive: true });
+                window.addEventListener("resize", fitPreviewToScreen);
+                fitPreviewToScreen();
+            }
 
             function getRaw(id) {
                 var el = document.getElementById(id);
@@ -1491,26 +2278,31 @@
                 }
 
                 // Dynamic vertical flow. Only sections affected by the selected custom-line location move.
-                var shift = 0;
-                if (nextEnabled && nextText) shift += 10;
-                if (customVisible) {
-                    if (custom.position === "belowAssignment") shift += 10;
-                    else if (custom.position === "aboveCourse" || custom.position === "belowCourse") shift += 10;
-                    else if (custom.position === "aboveSubmission" || custom.position === "belowSubmission") shift += 10;
-                }
-                document.querySelector(".semester").style.top = (96.5 + ((nextEnabled && nextText) ? 10 : 0) + (customVisible && custom.position === "belowAssignment" ? 10 : 0)) + "mm";
-                document.querySelector(".session").style.top = (111 + ((nextEnabled && nextText) ? 10 : 0) + (customVisible && custom.position === "belowAssignment" ? 10 : 0)) + "mm";
-                document.querySelector(".course").style.top = (124.5 + ((nextEnabled && nextText) ? 10 : 0) + ((customVisible && (custom.position === "belowAssignment" || custom.position === "aboveCourse" || custom.position === "belowCourse") ? 10 : 0))) + "mm";
-                document.querySelector(".submission-grid").style.top = (151.5 + ((nextEnabled && nextText) ? 10 : 0) + ((customVisible && (custom.position === "belowAssignment" || custom.position === "aboveCourse" || custom.position === "belowCourse" || custom.position === "aboveSubmission" || custom.position === "belowSubmission") ? 10 : 0))) + "mm";
+                // Reserve enough vertical room for every custom-line row, including explicit Enter breaks.
+                var customLineRows = customVisible ? custom.text.split(/\r?\n/).length : 0;
+                var customFlowHeight = customVisible ? Math.max(10, customLineRows * 8.4) : 0;
+                var nextLineHeight = (nextEnabled && nextText) ? 10 : 0;
+                var aboveLogoShift = customVisible && custom.position === "aboveLogo" ? customFlowHeight : 0;
+                var belowAssignmentShift = customVisible && custom.position === "belowAssignment" ? customFlowHeight : 0;
+                var courseShift = customVisible && (custom.position === "belowAssignment" || custom.position === "aboveCourse" || custom.position === "belowCourse") ? customFlowHeight : 0;
+                var submissionShift = customVisible && (custom.position === "belowAssignment" || custom.position === "aboveCourse" || custom.position === "belowCourse" || custom.position === "aboveSubmission" || custom.position === "belowSubmission") ? customFlowHeight : 0;
+                document.querySelector(".logo").style.top = (43 + aboveLogoShift) + "mm";
+                document.getElementById("assignmentBlock").style.top = (84 + nextLineHeight + aboveLogoShift) + "mm";
+                document.querySelector(".semester").style.top = (96.5 + nextLineHeight + aboveLogoShift + belowAssignmentShift) + "mm";
+                document.querySelector(".session").style.top = (111 + nextLineHeight + aboveLogoShift + belowAssignmentShift) + "mm";
+                document.querySelector(".course").style.top = (124.5 + nextLineHeight + aboveLogoShift + courseShift) + "mm";
+                document.querySelector(".submission-grid").style.top = (151.5 + nextLineHeight + aboveLogoShift + submissionShift) + "mm";
 
-                if (customVisible && custom.position === "aboveCourse") {
-                    customFloat.style.top = (118.5 + ((nextEnabled && nextText) ? 10 : 0) + custom.y) + "mm";
+                if (customVisible && custom.position === "aboveLogo") {
+                    customFloat.style.top = (31.5 + custom.y) + "mm";
+                } else if (customVisible && custom.position === "aboveCourse") {
+                    customFloat.style.top = (118.5 + nextLineHeight + custom.y) + "mm";
                 } else if (customVisible && custom.position === "belowCourse") {
-                    customFloat.style.top = (145.5 + ((nextEnabled && nextText) ? 10 : 0) + custom.y) + "mm";
+                    customFloat.style.top = (145.5 + nextLineHeight + custom.y) + "mm";
                 } else if (customVisible && custom.position === "aboveSubmission") {
-                    customFloat.style.top = (146.5 + ((nextEnabled && nextText) ? 10 : 0) + ((custom.position !== "belowAssignment") ? 0 : 10) + custom.y) + "mm";
+                    customFloat.style.top = (146.5 + nextLineHeight + custom.y) + "mm";
                 } else if (customVisible && custom.position === "belowSubmission") {
-                    customFloat.style.top = (238 + ((nextEnabled && nextText) ? 10 : 0) + custom.y) + "mm";
+                    customFloat.style.top = (238 + nextLineHeight + custom.y) + "mm";
                 }
 
                 document.getElementById("pSemester").textContent = getValue("semester", " ");
@@ -1984,6 +2776,64 @@
             }
 
             var saved = loadSaved();
+            var SHARED_API = "/.netlify/functions/saved-details";
+            var sharedReady = false;
+
+            async function sharedRequest(method, body, adminPin) {
+                var headers = { "Content-Type": "application/json" };
+                if (adminPin) headers["x-admin-pin"] = adminPin;
+                var response = await fetch(SHARED_API, {
+                    method: method,
+                    headers: headers,
+                    body: body ? JSON.stringify(body) : undefined
+                });
+                var result = {};
+                try { result = await response.json(); } catch (e) {}
+                if (!response.ok) throw new Error(result.error || "Shared storage request failed");
+                return result;
+            }
+
+            async function syncSharedSaved() {
+                try {
+                    var localCopy = {};
+                    Object.keys(savedConfig).forEach(function (kind) {
+                        localCopy[kind] = saved[kind].slice();
+                    });
+                    var remote = await sharedRequest("GET");
+                    // Student details stay in this browser only and are never uploaded.
+                    // Import shared subjects/teachers once; keep local student details untouched.
+                    var migrationKey = "frontPageSharedMigration.v1";
+                    if (localStorage.getItem(migrationKey) !== "done") {
+                        for (var kind of ["subjects", "teachers"]) {
+                            for (var item of localCopy[kind]) {
+                                await sharedRequest("POST", { kind: kind, item: item });
+                            }
+                        }
+                        localStorage.setItem(migrationKey, "done");
+                        remote = await sharedRequest("GET");
+                    }
+                    var pendingDeleteKeys = {};
+                    (remote.deleteRequests || []).forEach(function (request) {
+                        if (request.status === "pending") {
+                            pendingDeleteKeys[request.kind + ":" + String(request.record_id)] = true;
+                        }
+                    });
+                    ["subjects", "teachers"].forEach(function (kind) {
+                        saved[kind] = (Array.isArray(remote[kind]) ? remote[kind] : []).filter(function (item) {
+                            return !pendingDeleteKeys[kind + ":" + String(item.id)];
+                        });
+                    });
+                    // saved.students remains local to this browser profile.
+                    persistSaved();
+                    sharedReady = true;
+                    Object.keys(savedConfig).forEach(renderSaved);
+                    updateSuggestions();
+                    renderDeleteRequests(remote.deleteRequests || []);
+                    flashStatus("Shared saved details are up to date ✓");
+                } catch (error) {
+                    flashStatus("Shared storage unavailable: " + error.message);
+                }
+            }
 
             function persistSaved() {
                 try {
@@ -2022,6 +2872,109 @@
                 return Object.keys(cfg.fields).every(function (f) { return eq(cur[f], item[f]); });
             }
 
+            function openDeleteChoice(recordTitle) {
+                return new Promise(function (resolve) {
+                    var modal = document.getElementById("adminDeleteModal");
+                    var form = document.getElementById("adminDeleteForm");
+                    var input = document.getElementById("adminDeletePin");
+                    var error = document.getElementById("adminPinError");
+                    var toggle = document.getElementById("adminPinToggle");
+                    var choices = document.getElementById("adminDeleteChoices");
+                    var pinArea = document.getElementById("adminPinArea");
+                    var requestCancel = document.getElementById("adminRequestCancelRow");
+                    var settled = false;
+                    document.getElementById("adminDeleteTitle").textContent = "Only Admin Can Delete Data";
+                    document.getElementById("adminDeleteRecord").textContent = "Record: " + recordTitle;
+                    input.value = ""; input.type = "password"; toggle.textContent = "Show";
+                    error.textContent = ""; choices.hidden = false; pinArea.hidden = true; requestCancel.hidden = false;
+                    modal.classList.add("open"); modal.setAttribute("aria-hidden", "false");
+                    function finish(value) {
+                        if (settled) return;
+                        settled = true; modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true");
+                        input.value = ""; input.type = "password"; form.onsubmit = null;
+                        document.getElementById("adminDeleteCancel").onclick = null;
+                        document.getElementById("adminRequestCancel").onclick = null;
+                        document.getElementById("adminChoosePin").onclick = null;
+                        document.getElementById("adminChooseRequest").onclick = null;
+                        toggle.onclick = null; document.removeEventListener("keydown", onKeyDown); resolve(value);
+                    }
+                    function onKeyDown(event) { if (event.key === "Escape") finish(null); }
+                    document.getElementById("adminChoosePin").onclick = function () {
+                        choices.hidden = true; requestCancel.hidden = true; pinArea.hidden = false; input.focus();
+                    };
+                    document.getElementById("adminChooseRequest").onclick = function () { finish({ action: "request" }); };
+                    document.getElementById("adminDeleteCancel").onclick = function () {
+                        choices.hidden = false; requestCancel.hidden = false; pinArea.hidden = true; error.textContent = "";
+                    };
+                    document.getElementById("adminRequestCancel").onclick = function () { finish(null); };
+                    form.onsubmit = function (event) {
+                        event.preventDefault();
+                        var pin = input.value.trim();
+                        if (!pin) { error.textContent = "Please enter the administrator PIN."; input.focus(); return; }
+                        finish({ action: "admin", pin: pin });
+                    };
+                    toggle.onclick = function () {
+                        var visible = input.type === "password"; input.type = visible ? "text" : "password";
+                        toggle.textContent = visible ? "Hide" : "Show"; input.focus();
+                    };
+                    document.addEventListener("keydown", onKeyDown);
+                });
+            }
+
+            async function loadDeleteRequests() {
+                try {
+                    var result = await sharedRequest("GET");
+                    renderDeleteRequests(result.deleteRequests || []);
+                } catch (error) {
+                    var list = document.getElementById("deleteRequestsList");
+                    if (list) list.textContent = "Could not load deletion requests.";
+                }
+            }
+
+            function renderDeleteRequests(requests) {
+                var list = document.getElementById("deleteRequestsList");
+                var count = document.getElementById("deleteRequestCount");
+                if (!list || !count) return;
+                count.textContent = String(requests.length);
+                list.replaceChildren();
+                if (!requests.length) {
+                    var empty = document.createElement("div");
+                    empty.className = "saved-empty"; empty.textContent = "No deletion requests yet.";
+                    list.appendChild(empty); return;
+                }
+                requests.forEach(function (request) {
+                    var card = document.createElement("div"); card.className = "delete-request-item";
+                    var title = document.createElement("div"); title.className = "delete-request-title";
+                    var item = request.record_snapshot || {};
+                    var cfg = savedConfig[request.kind];
+                    title.textContent = (cfg ? request.kind.slice(0, -1) : "Record") + ": " + (cfg ? cfg.title(item) : "Saved record");
+                    var meta = document.createElement("div"); meta.className = "delete-request-meta";
+                    meta.textContent = "Requested " + (request.created_at ? new Date(request.created_at).toLocaleString() : "recently");
+                    var actions = document.createElement("div"); actions.className = "delete-request-actions";
+                    var approve = document.createElement("button"); approve.type = "button"; approve.className = "request-approve"; approve.textContent = "Delete permanently";
+                    var reject = document.createElement("button"); reject.type = "button"; reject.className = "request-reject"; reject.textContent = "Move back to Saved Details";
+                    approve.addEventListener("click", function () { resolveDeleteRequest(request, "approve"); });
+                    reject.addEventListener("click", function () { resolveDeleteRequest(request, "reject"); });
+                    actions.append(approve, reject); card.append(title, meta, actions); list.appendChild(card);
+                });
+            }
+
+            async function resolveDeleteRequest(request, decision) {
+                var choice = await openDeleteChoice("Review deletion request");
+                if (!choice || choice.action !== "admin") {
+                    flashStatus("Admin PIN is required to review deletion requests.");
+                    return;
+                }
+                try {
+                    await sharedRequest("PATCH", { action: "resolve_delete_request", requestId: request.id, decision: decision }, choice.pin);
+                    await syncSharedSaved();
+                    await loadDeleteRequests();
+                    flashStatus(decision === "approve" ? "Record deleted ✓" : "Request rejected; record remains saved ✓");
+                } catch (error) {
+                    flashStatus(error.message);
+                }
+            }
+
             function renderSaved(kind) {
                 var cfg = savedConfig[kind];
                 var list = document.getElementById(cfg.listId);
@@ -2053,9 +3006,17 @@
                         use.appendChild(span);
                     }
                     use.addEventListener("click", function () {
-                        fillItem(kind, item);
+                        if (isActive(kind, item)) {
+                            Object.keys(cfg.fields).forEach(function (field) {
+                                var input = document.getElementById(cfg.fields[field]);
+                                input.value = cfg.fields[field] === "professor" ? "Assistant Professor" : "";
+                            });
+                        } else {
+                            fillItem(kind, item);
+                        }
                         generatePage();
                         refreshActive();
+                        refreshInlineSaveButtons();
                     });
 
                     var del = document.createElement("button");
@@ -2064,12 +3025,37 @@
                     del.title = "Delete";
                     del.setAttribute("aria-label", "Delete " + cfg.title(item));
                     del.textContent = "×";
-                    del.addEventListener("click", function () {
-                        if (!confirm("Delete \"" + cfg.title(item) + "\" from saved details?")) return;
-                        saved[kind].splice(index, 1);
-                        persistSaved();
-                        renderSaved(kind);
-                        updateSuggestions();
+                    del.addEventListener("click", async function () {
+                        if (kind === "students") {
+                            saved.students = saved.students.filter(function (entry) { return entry !== item; });
+                            persistSaved();
+                            renderSaved("students");
+                            updateSuggestions();
+                            refreshInlineSaveButtons();
+                            flashStatus("Student detail removed from this browser ✓");
+                            return;
+                        }
+                        if (!sharedReady) { flashStatus("Shared storage is still loading. Try again shortly."); return; }
+                        var choice = await openDeleteChoice(cfg.title(item));
+                        if (!choice) return;
+                        try {
+                            if (choice.action === "request") {
+                                await sharedRequest("POST", { action: "request_delete", kind: kind, id: item.id, item: item });
+                                saved[kind] = saved[kind].filter(function (entry) { return String(entry.id) !== String(item.id); });
+                                persistSaved();
+                                renderSaved(kind);
+                                updateSuggestions();
+                                await loadDeleteRequests();
+                                flashStatus("Deletion request sent. Record moved to Requested to Delete ✓");
+                                return;
+                            }
+                            await sharedRequest("DELETE", { kind: kind, id: item.id }, choice.pin);
+                            saved[kind] = saved[kind].filter(function (entry) { return entry.id !== item.id; });
+                            persistSaved(); renderSaved(kind); updateSuggestions();
+                            flashStatus("Deleted from shared details ✓");
+                        } catch (error) {
+                            flashStatus(error.message);
+                        }
                     });
 
                     row.appendChild(use);
@@ -2087,24 +3073,58 @@
                 });
             }
 
-            function saveCurrent(kind) {
+            async function saveCurrent(kind) {
                 var cfg = savedConfig[kind];
                 var item = currentItem(kind);
                 var ok = cfg.required.every(function (f) { return !!item[f]; });
                 if (!ok) { flashStatus(cfg.missing); return; }
+                if (kind === "students") {
+                    var existingStudent = saved.students.find(function (old) { return cfg.sameAs(old, item); });
+                    var localItem = Object.assign({}, item, { id: existingStudent ? existingStudent.id : "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) });
+                    saved.students = saved.students.filter(function (old) { return !cfg.sameAs(old, item); });
+                    saved.students.unshift(localItem);
+                    persistSaved();
+                    renderSaved("students");
+                    updateSuggestions();
+                    refreshInlineSaveButtons();
+                    flashStatus((existingStudent ? "Updated " : "Saved ") + cfg.title(item) + " on this browser only ✓");
+                    return;
+                }
+                if (!sharedReady) { flashStatus("Shared storage is still loading. Try again shortly."); return; }
 
                 var replaced = saved[kind].some(function (old) { return cfg.sameAs(old, item); });
-                saved[kind] = saved[kind].filter(function (old) { return !cfg.sameAs(old, item); });
-                saved[kind].unshift(item);
-                if (!persistSaved()) return;
-                renderSaved(kind);
-                updateSuggestions();
-                flashStatus((replaced ? "Updated " : "Saved ") + cfg.title(item) + " ✓");
+                try {
+                    var result = await sharedRequest("POST", { kind: kind, item: item });
+                    saved[kind] = saved[kind].filter(function (old) { return !cfg.sameAs(old, item); });
+                    saved[kind].unshift(result.item);
+                    persistSaved();
+                    renderSaved(kind);
+                    updateSuggestions();
+                    refreshInlineSaveButtons();
+                    flashStatus((replaced ? "Updated " : "Saved ") + cfg.title(item) + " for everyone ✓");
+                } catch (error) {
+                    flashStatus("Could not save shared record: " + error.message);
+                }
             }
 
             document.querySelectorAll("[data-save]").forEach(function (btn) {
                 btn.addEventListener("click", function () { saveCurrent(btn.getAttribute("data-save")); });
             });
+            // Show Save only beside complete details that are not already saved.
+            function refreshInlineSaveButtons() {
+                var subject = currentItem("subjects");
+                var teacher = currentItem("teachers");
+                var student = currentItem("students");
+                var states = {
+                    subjects: !!(subject.name && subject.code) && !saved.subjects.some(function (item) { return savedConfig.subjects.sameAs(item, subject); }),
+                    teachers: !!teacher.name && !saved.teachers.some(function (item) { return savedConfig.teachers.sameAs(item, teacher); }),
+                    students: !!student.name && !saved.students.some(function (item) { return savedConfig.students.sameAs(item, student); })
+                };
+                document.querySelectorAll(".inline-save-btn[data-save]").forEach(function (btn) {
+                    btn.hidden = !states[btn.getAttribute("data-save")];
+                });
+            }
+
 
             // Typing suggestions from saved details + auto-fill of the paired values.
             var suggestionFields = {
@@ -2151,13 +3171,19 @@
                 });
             });
 
-            ["subjectShort", "professor", "rollNo", "semSection"].forEach(function (id) {
-                document.getElementById(id).addEventListener("input", refreshActive);
+            ["courseName", "courseCode", "teacherName", "professor", "studentName", "rollNo", "semSection", "subjectShort"].forEach(function (id) {
+                document.getElementById(id).addEventListener("input", function () {
+                    refreshActive();
+                    refreshInlineSaveButtons();
+                });
             });
             document.getElementById("clearBtn").addEventListener("click", refreshActive);
 
             Object.keys(savedConfig).forEach(renderSaved);
             updateSuggestions();
+            refreshInlineSaveButtons();
+            syncSharedSaved();
+            loadDeleteRequests();
 
             generatePage();
             applyFormat();
