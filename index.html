@@ -1984,6 +1984,53 @@
             }
 
             var saved = loadSaved();
+            var SHARED_API = "/.netlify/functions/saved-details";
+            var sharedReady = false;
+
+            async function sharedRequest(method, body, adminPin) {
+                var headers = { "Content-Type": "application/json" };
+                if (adminPin) headers["x-admin-pin"] = adminPin;
+                var response = await fetch(SHARED_API, {
+                    method: method,
+                    headers: headers,
+                    body: body ? JSON.stringify(body) : undefined
+                });
+                var result = {};
+                try { result = await response.json(); } catch (e) {}
+                if (!response.ok) throw new Error(result.error || "Shared storage request failed");
+                return result;
+            }
+
+            async function syncSharedSaved() {
+                try {
+                    var localCopy = {};
+                    Object.keys(savedConfig).forEach(function (kind) {
+                        localCopy[kind] = saved[kind].slice();
+                    });
+                    var remote = await sharedRequest("GET");
+                    // Import this browser's existing saved details once, so local records are not lost.
+                    var migrationKey = "frontPageSharedMigration.v1";
+                    if (localStorage.getItem(migrationKey) !== "done") {
+                        for (var kind of Object.keys(savedConfig)) {
+                            for (var item of localCopy[kind]) {
+                                await sharedRequest("POST", { kind: kind, item: item });
+                            }
+                        }
+                        localStorage.setItem(migrationKey, "done");
+                        remote = await sharedRequest("GET");
+                    }
+                    Object.keys(savedConfig).forEach(function (kind) {
+                        saved[kind] = Array.isArray(remote[kind]) ? remote[kind] : [];
+                    });
+                    persistSaved();
+                    sharedReady = true;
+                    Object.keys(savedConfig).forEach(renderSaved);
+                    updateSuggestions();
+                    flashStatus("Shared saved details are up to date ✓");
+                } catch (error) {
+                    flashStatus("Shared storage unavailable: " + error.message);
+                }
+            }
 
             function persistSaved() {
                 try {
@@ -2064,12 +2111,22 @@
                     del.title = "Delete";
                     del.setAttribute("aria-label", "Delete " + cfg.title(item));
                     del.textContent = "×";
-                    del.addEventListener("click", function () {
-                        if (!confirm("Delete \"" + cfg.title(item) + "\" from saved details?")) return;
-                        saved[kind].splice(index, 1);
-                        persistSaved();
-                        renderSaved(kind);
-                        updateSuggestions();
+                    del.addEventListener("click", async function () {
+                        if (!confirm("Delete \"" + cfg.title(item) + "\" from shared saved details?")) return;
+                        if (!sharedReady) { flashStatus("Shared storage is still loading. Try again shortly."); return; }
+                        var adminPin = prompt("Enter your admin PIN to delete this shared record:");
+                        if (adminPin === null) return;
+                        if (!adminPin.trim()) { flashStatus("Admin PIN is required"); return; }
+                        try {
+                            await sharedRequest("DELETE", { kind: kind, id: item.id }, adminPin);
+                            saved[kind] = saved[kind].filter(function (entry) { return entry.id !== item.id; });
+                            persistSaved();
+                            renderSaved(kind);
+                            updateSuggestions();
+                            flashStatus("Deleted from shared details ✓");
+                        } catch (error) {
+                            flashStatus(error.message);
+                        }
                     });
 
                     row.appendChild(use);
@@ -2087,19 +2144,25 @@
                 });
             }
 
-            function saveCurrent(kind) {
+            async function saveCurrent(kind) {
                 var cfg = savedConfig[kind];
                 var item = currentItem(kind);
                 var ok = cfg.required.every(function (f) { return !!item[f]; });
                 if (!ok) { flashStatus(cfg.missing); return; }
+                if (!sharedReady) { flashStatus("Shared storage is still loading. Try again shortly."); return; }
 
                 var replaced = saved[kind].some(function (old) { return cfg.sameAs(old, item); });
-                saved[kind] = saved[kind].filter(function (old) { return !cfg.sameAs(old, item); });
-                saved[kind].unshift(item);
-                if (!persistSaved()) return;
-                renderSaved(kind);
-                updateSuggestions();
-                flashStatus((replaced ? "Updated " : "Saved ") + cfg.title(item) + " ✓");
+                try {
+                    var result = await sharedRequest("POST", { kind: kind, item: item });
+                    saved[kind] = saved[kind].filter(function (old) { return !cfg.sameAs(old, item); });
+                    saved[kind].unshift(result.item);
+                    persistSaved();
+                    renderSaved(kind);
+                    updateSuggestions();
+                    flashStatus((replaced ? "Updated " : "Saved ") + cfg.title(item) + " for everyone ✓");
+                } catch (error) {
+                    flashStatus("Could not save shared record: " + error.message);
+                }
             }
 
             document.querySelectorAll("[data-save]").forEach(function (btn) {
@@ -2158,6 +2221,7 @@
 
             Object.keys(savedConfig).forEach(renderSaved);
             updateSuggestions();
+            syncSharedSaved();
 
             generatePage();
             applyFormat();
