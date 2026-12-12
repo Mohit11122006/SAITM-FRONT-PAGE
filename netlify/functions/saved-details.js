@@ -98,6 +98,8 @@ exports.handler = async function (event) {
       output.students = [];
       const requests = await supabase("delete_requests?select=*&order=created_at.desc");
       output.deleteRequests = (requests || []).filter(request => request.kind !== "students");
+      const saveRequests = await supabase("save_requests?select=*&status=eq.pending&order=created_at.desc");
+      output.saveRequests = saveRequests || [];
       return reply(200, output);
     }
 
@@ -139,22 +141,41 @@ exports.handler = async function (event) {
 
     if (event.httpMethod === "POST") {
       if (!body.item || !body.item.name) return reply(400, { error: "A record name is required." });
-      const rows = await supabase(TABLES[kind] + "?select=*", { method: "GET" });
-      const existing = (rows || []).map(row => mapRow(kind, row)).find(row => sameRecord(kind, row, body.item));
-      const payload = makeRow(kind, body.item);
-      let saved;
-      if (existing) {
-        const updated = await supabase(TABLES[kind] + "?id=eq." + encodeURIComponent(existing.id) + "&select=*", {
-          method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload)
-        });
-        saved = updated[0];
-      } else {
-        const inserted = await supabase(TABLES[kind] + "?select=*", {
-          method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload)
-        });
-        saved = inserted[0];
+      const existingRows = await supabase("save_requests?select=id&status=eq.pending&kind=eq." + encodeURIComponent(kind));
+      const pending = (existingRows || []).find(async request => request.record_snapshot && sameRecord(kind, request.record_snapshot, body.item));
+      if (pending) return reply(409, { error: "This detail is already waiting for admin approval." });
+      const inserted = await supabase("save_requests?select=*", {
+        method: "POST", headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ kind: kind, record_snapshot: body.item, status: "pending" })
+      });
+      return reply(200, { request: inserted[0], pending: true });
+    }
+
+    if (event.httpMethod === "PATCH" && body.action === "resolve_save_request") {
+      const expectedPin = process.env.SAVED_DETAILS_ADMIN_PIN;
+      const suppliedPin = event.headers && (event.headers["x-admin-pin"] || event.headers["X-Admin-Pin"]);
+      if (!expectedPin) return reply(503, { error: "Admin PIN is not configured in Netlify yet." });
+      if (!suppliedPin || suppliedPin !== expectedPin) return reply(403, { error: "Incorrect admin PIN." });
+      if (!body.requestId || !["approve", "reject"].includes(body.decision)) return reply(400, { error: "Invalid save request decision." });
+      const found = await supabase("save_requests?select=*&id=eq." + encodeURIComponent(body.requestId));
+      const request = found && found[0];
+      if (!request) return reply(404, { error: "Save request not found." });
+      if (request.status !== "pending") return reply(409, { error: "This request has already been handled." });
+      if (body.decision === "approve") {
+        if (!["subjects", "teachers"].includes(request.kind)) return reply(400, { error: "Invalid shared record type." });
+        const rows = await supabase(TABLES[request.kind] + "?select=*", { method: "GET" });
+        const existing = (rows || []).map(row => mapRow(request.kind, row)).find(row => sameRecord(request.kind, row, request.record_snapshot));
+        const payload = makeRow(request.kind, request.record_snapshot);
+        if (existing) {
+          await supabase(TABLES[request.kind] + "?id=eq." + encodeURIComponent(existing.id), {
+            method: "PATCH", body: JSON.stringify(payload)
+          });
+        } else {
+          await supabase(TABLES[request.kind], { method: "POST", body: JSON.stringify(payload) });
+        }
       }
-      return reply(200, { item: mapRow(kind, saved) });
+      await supabase("save_requests?id=eq." + encodeURIComponent(body.requestId), { method: "DELETE" });
+      return reply(200, { resolved: true, decision: body.decision });
     }
 
     if (event.httpMethod === "DELETE") {
