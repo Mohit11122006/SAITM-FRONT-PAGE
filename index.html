@@ -2800,10 +2800,11 @@
                         localCopy[kind] = saved[kind].slice();
                     });
                     var remote = await sharedRequest("GET");
-                    // Import this browser's existing saved details once, so local records are not lost.
+                    // Student details stay in this browser only and are never uploaded.
+                    // Import shared subjects/teachers once; keep local student details untouched.
                     var migrationKey = "frontPageSharedMigration.v1";
                     if (localStorage.getItem(migrationKey) !== "done") {
-                        for (var kind of Object.keys(savedConfig)) {
+                        for (var kind of ["subjects", "teachers"]) {
                             for (var item of localCopy[kind]) {
                                 await sharedRequest("POST", { kind: kind, item: item });
                             }
@@ -2817,11 +2818,12 @@
                             pendingDeleteKeys[request.kind + ":" + String(request.record_id)] = true;
                         }
                     });
-                    Object.keys(savedConfig).forEach(function (kind) {
+                    ["subjects", "teachers"].forEach(function (kind) {
                         saved[kind] = (Array.isArray(remote[kind]) ? remote[kind] : []).filter(function (item) {
                             return !pendingDeleteKeys[kind + ":" + String(item.id)];
                         });
                     });
+                    // saved.students remains local to this browser profile.
                     persistSaved();
                     sharedReady = true;
                     Object.keys(savedConfig).forEach(renderSaved);
@@ -3004,9 +3006,17 @@
                         use.appendChild(span);
                     }
                     use.addEventListener("click", function () {
-                        fillItem(kind, item);
+                        if (isActive(kind, item)) {
+                            Object.keys(cfg.fields).forEach(function (field) {
+                                var input = document.getElementById(cfg.fields[field]);
+                                input.value = cfg.fields[field] === "professor" ? "Assistant Professor" : "";
+                            });
+                        } else {
+                            fillItem(kind, item);
+                        }
                         generatePage();
                         refreshActive();
+                        refreshInlineSaveButtons();
                     });
 
                     var del = document.createElement("button");
@@ -3016,6 +3026,15 @@
                     del.setAttribute("aria-label", "Delete " + cfg.title(item));
                     del.textContent = "×";
                     del.addEventListener("click", async function () {
+                        if (kind === "students") {
+                            saved.students = saved.students.filter(function (entry) { return entry !== item; });
+                            persistSaved();
+                            renderSaved("students");
+                            updateSuggestions();
+                            refreshInlineSaveButtons();
+                            flashStatus("Student detail removed from this browser ✓");
+                            return;
+                        }
                         if (!sharedReady) { flashStatus("Shared storage is still loading. Try again shortly."); return; }
                         var choice = await openDeleteChoice(cfg.title(item));
                         if (!choice) return;
@@ -3059,6 +3078,18 @@
                 var item = currentItem(kind);
                 var ok = cfg.required.every(function (f) { return !!item[f]; });
                 if (!ok) { flashStatus(cfg.missing); return; }
+                if (kind === "students") {
+                    var existingStudent = saved.students.find(function (old) { return cfg.sameAs(old, item); });
+                    var localItem = Object.assign({}, item, { id: existingStudent ? existingStudent.id : "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) });
+                    saved.students = saved.students.filter(function (old) { return !cfg.sameAs(old, item); });
+                    saved.students.unshift(localItem);
+                    persistSaved();
+                    renderSaved("students");
+                    updateSuggestions();
+                    refreshInlineSaveButtons();
+                    flashStatus((existingStudent ? "Updated " : "Saved ") + cfg.title(item) + " on this browser only ✓");
+                    return;
+                }
                 if (!sharedReady) { flashStatus("Shared storage is still loading. Try again shortly."); return; }
 
                 var replaced = saved[kind].some(function (old) { return cfg.sameAs(old, item); });
