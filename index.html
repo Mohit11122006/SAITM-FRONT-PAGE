@@ -1229,6 +1229,7 @@
                     <div>
                         <label class="small-label" for="customLinePosition">PLACE</label>
                         <select id="customLinePosition" disabled>
+                            <option value="aboveLogo">Above Logo</option>
                             <option value="belowAssignment">Below Assignment Number</option>
                             <option value="sideAssignment">Side of Assignment Number</option>
                             <option value="aboveCourse">Above Course Name</option>
@@ -1701,15 +1702,20 @@
                 var customLineRows = customVisible ? custom.text.split(/\r?\n/).length : 0;
                 var customFlowHeight = customVisible ? Math.max(10, customLineRows * 8.4) : 0;
                 var nextLineHeight = (nextEnabled && nextText) ? 10 : 0;
+                var aboveLogoShift = customVisible && custom.position === "aboveLogo" ? customFlowHeight : 0;
                 var belowAssignmentShift = customVisible && custom.position === "belowAssignment" ? customFlowHeight : 0;
                 var courseShift = customVisible && (custom.position === "belowAssignment" || custom.position === "aboveCourse" || custom.position === "belowCourse") ? customFlowHeight : 0;
                 var submissionShift = customVisible && (custom.position === "belowAssignment" || custom.position === "aboveCourse" || custom.position === "belowCourse" || custom.position === "aboveSubmission" || custom.position === "belowSubmission") ? customFlowHeight : 0;
-                document.querySelector(".semester").style.top = (96.5 + nextLineHeight + belowAssignmentShift) + "mm";
-                document.querySelector(".session").style.top = (111 + nextLineHeight + belowAssignmentShift) + "mm";
-                document.querySelector(".course").style.top = (124.5 + nextLineHeight + courseShift) + "mm";
-                document.querySelector(".submission-grid").style.top = (151.5 + nextLineHeight + submissionShift) + "mm";
+                document.querySelector(".logo").style.top = (43 + aboveLogoShift) + "mm";
+                document.getElementById("assignmentBlock").style.top = (84 + nextLineHeight + aboveLogoShift) + "mm";
+                document.querySelector(".semester").style.top = (96.5 + nextLineHeight + aboveLogoShift + belowAssignmentShift) + "mm";
+                document.querySelector(".session").style.top = (111 + nextLineHeight + aboveLogoShift + belowAssignmentShift) + "mm";
+                document.querySelector(".course").style.top = (124.5 + nextLineHeight + aboveLogoShift + courseShift) + "mm";
+                document.querySelector(".submission-grid").style.top = (151.5 + nextLineHeight + aboveLogoShift + submissionShift) + "mm";
 
-                if (customVisible && custom.position === "aboveCourse") {
+                if (customVisible && custom.position === "aboveLogo") {
+                    customFloat.style.top = (31.5 + custom.y) + "mm";
+                } else if (customVisible && custom.position === "aboveCourse") {
                     customFloat.style.top = (118.5 + nextLineHeight + custom.y) + "mm";
                 } else if (customVisible && custom.position === "belowCourse") {
                     customFloat.style.top = (145.5 + nextLineHeight + custom.y) + "mm";
