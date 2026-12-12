@@ -1096,6 +1096,38 @@
             .admin-dialog h3 { font-size: 19px; }
         }
 
+        .requested-delete-panel {
+            grid-column: 1 / -1;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid #e7eaf0;
+        }
+        .requested-delete-heading {
+            display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+            margin-bottom:12px;
+        }
+        .requested-delete-heading h3 { margin:0 0 5px; font-size:15px; color:#172033; }
+        .requested-delete-heading p { margin:0; color:#7a8494; font-size:11px; line-height:1.45; }
+        .request-count {
+            min-width:25px; height:25px; padding:0 7px; display:grid; place-items:center;
+            border-radius:999px; background:#fff1e8; color:#b65d22; font-size:11px; font-weight:800;
+        }
+        .delete-requests-list { display:flex; flex-direction:column; gap:9px; }
+        .delete-request-item {
+            padding:11px; border:1px solid #e4e8ef; border-radius:11px; background:#fbfcfe;
+        }
+        .delete-request-title { color:#253249; font-size:12px; font-weight:800; }
+        .delete-request-meta { margin-top:4px; color:#7b8493; font-size:10px; }
+        .delete-request-actions { display:flex; gap:7px; margin-top:10px; }
+        .delete-request-actions button { height:33px; padding:0 10px; border-radius:7px; font-size:10px; }
+        .request-approve { background:#b83232; color:#fff; }
+        .request-reject { background:#eaf0f8; color:#315b9b; }
+        .admin-choice-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:16px; }
+        .admin-choice-actions button { min-height:46px; height:auto; padding:10px; border-radius:10px; font-size:12px; line-height:1.35; }
+        .admin-choice-pin { background:#172033; color:#fff; }
+        .admin-choice-request { background:#eaf0f8; color:#315b9b; }
+        .admin-pin-area { margin-top:15px; }
+        .admin-modal-actions { margin-top:12px; }
     </style>
 </head>
 
@@ -1115,6 +1147,11 @@
             <h3 id="adminDeleteTitle">Only Admin Can Delete Data</h3>
             <p>These saved details are shared with everyone. Enter the administrator PIN to permanently delete this record.</p>
             <div class="admin-record-name" id="adminDeleteRecord"></div>
+            <div class="admin-choice-actions" id="adminDeleteChoices">
+                <button class="admin-choice-pin" id="adminChoosePin" type="button">Enter Admin PIN</button>
+                <button class="admin-choice-request" id="adminChooseRequest" type="button">Request to Delete</button>
+            </div>
+            <div class="admin-pin-area" id="adminPinArea" hidden>
             <label class="admin-pin-label" for="adminDeletePin">Administrator PIN</label>
             <div class="admin-pin-wrap">
                 <input class="admin-pin-input" id="adminDeletePin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Enter admin PIN" required>
@@ -1122,8 +1159,12 @@
             </div>
             <div class="admin-pin-error" id="adminPinError" role="alert"></div>
             <div class="admin-modal-actions">
-                <button class="admin-cancel" id="adminDeleteCancel" type="button">Cancel</button>
+                <button class="admin-cancel" id="adminDeleteCancel" type="button">Back</button>
                 <button class="admin-confirm" type="submit">Confirm Delete</button>
+            </div>
+            </div>
+            <div class="admin-modal-actions" id="adminRequestCancelRow">
+                <button class="admin-cancel" id="adminRequestCancel" type="button">Cancel</button>
             </div>
         </form>
     </div>
@@ -1475,6 +1516,19 @@
             <p class="saved-note">
                 A subject name and its code are saved together, so typing a saved code or name fills in the other one automatically.
             </p>
+
+            <div class="requested-delete-panel">
+                <div class="requested-delete-heading">
+                    <div>
+                        <h3>Requested to Delete</h3>
+                        <p>Review requests from users. Approve deletion or restore the record.</p>
+                    </div>
+                    <span id="deleteRequestCount" class="request-count">0</span>
+                </div>
+                <div id="deleteRequestsList" class="delete-requests-list">
+                    <div class="saved-empty">No deletion requests yet.</div>
+                </div>
+            </div>
         </aside>
 
     </div>
@@ -2165,6 +2219,7 @@
                     sharedReady = true;
                     Object.keys(savedConfig).forEach(renderSaved);
                     updateSuggestions();
+                    renderDeleteRequests(remote.deleteRequests || []);
                     flashStatus("Shared saved details are up to date ✓");
                 } catch (error) {
                     flashStatus("Shared storage unavailable: " + error.message);
@@ -2208,59 +2263,107 @@
                 return Object.keys(cfg.fields).every(function (f) { return eq(cur[f], item[f]); });
             }
 
-            function requestAdminPin(recordTitle) {
+            function openDeleteChoice(recordTitle) {
                 return new Promise(function (resolve) {
                     var modal = document.getElementById("adminDeleteModal");
                     var form = document.getElementById("adminDeleteForm");
                     var input = document.getElementById("adminDeletePin");
                     var error = document.getElementById("adminPinError");
                     var toggle = document.getElementById("adminPinToggle");
+                    var choices = document.getElementById("adminDeleteChoices");
+                    var pinArea = document.getElementById("adminPinArea");
+                    var requestCancel = document.getElementById("adminRequestCancelRow");
                     var settled = false;
-
+                    document.getElementById("adminDeleteTitle").textContent = "Only Admin Can Delete Data";
                     document.getElementById("adminDeleteRecord").textContent = "Record: " + recordTitle;
-                    input.value = "";
-                    input.type = "password";
-                    toggle.textContent = "Show";
-                    error.textContent = "";
-                    modal.classList.add("open");
-                    modal.setAttribute("aria-hidden", "false");
-
+                    input.value = ""; input.type = "password"; toggle.textContent = "Show";
+                    error.textContent = ""; choices.hidden = false; pinArea.hidden = true; requestCancel.hidden = false;
+                    modal.classList.add("open"); modal.setAttribute("aria-hidden", "false");
                     function finish(value) {
                         if (settled) return;
-                        settled = true;
-                        modal.classList.remove("open");
-                        modal.setAttribute("aria-hidden", "true");
-                        input.value = "";
-                        input.type = "password";
-                        form.onsubmit = null;
+                        settled = true; modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true");
+                        input.value = ""; input.type = "password"; form.onsubmit = null;
                         document.getElementById("adminDeleteCancel").onclick = null;
-                        toggle.onclick = null;
-                        document.removeEventListener("keydown", onKeyDown);
-                        resolve(value);
+                        document.getElementById("adminRequestCancel").onclick = null;
+                        document.getElementById("adminChoosePin").onclick = null;
+                        document.getElementById("adminChooseRequest").onclick = null;
+                        toggle.onclick = null; document.removeEventListener("keydown", onKeyDown); resolve(value);
                     }
-                    function onKeyDown(event) {
-                        if (event.key === "Escape") finish(null);
-                    }
+                    function onKeyDown(event) { if (event.key === "Escape") finish(null); }
+                    document.getElementById("adminChoosePin").onclick = function () {
+                        choices.hidden = true; requestCancel.hidden = true; pinArea.hidden = false; input.focus();
+                    };
+                    document.getElementById("adminChooseRequest").onclick = function () { finish({ action: "request" }); };
+                    document.getElementById("adminDeleteCancel").onclick = function () {
+                        choices.hidden = false; requestCancel.hidden = false; pinArea.hidden = true; error.textContent = "";
+                    };
+                    document.getElementById("adminRequestCancel").onclick = function () { finish(null); };
                     form.onsubmit = function (event) {
                         event.preventDefault();
                         var pin = input.value.trim();
-                        if (!pin) {
-                            error.textContent = "Please enter the administrator PIN.";
-                            input.focus();
-                            return;
-                        }
-                        finish(pin);
+                        if (!pin) { error.textContent = "Please enter the administrator PIN."; input.focus(); return; }
+                        finish({ action: "admin", pin: pin });
                     };
-                    document.getElementById("adminDeleteCancel").onclick = function () { finish(null); };
                     toggle.onclick = function () {
-                        var visible = input.type === "password";
-                        input.type = visible ? "text" : "password";
-                        toggle.textContent = visible ? "Hide" : "Show";
-                        input.focus();
+                        var visible = input.type === "password"; input.type = visible ? "text" : "password";
+                        toggle.textContent = visible ? "Hide" : "Show"; input.focus();
                     };
                     document.addEventListener("keydown", onKeyDown);
-                    setTimeout(function () { input.focus(); }, 40);
                 });
+            }
+
+            async function loadDeleteRequests() {
+                try {
+                    var result = await sharedRequest("GET");
+                    renderDeleteRequests(result.deleteRequests || []);
+                } catch (error) {
+                    var list = document.getElementById("deleteRequestsList");
+                    if (list) list.textContent = "Could not load deletion requests.";
+                }
+            }
+
+            function renderDeleteRequests(requests) {
+                var list = document.getElementById("deleteRequestsList");
+                var count = document.getElementById("deleteRequestCount");
+                if (!list || !count) return;
+                count.textContent = String(requests.length);
+                list.replaceChildren();
+                if (!requests.length) {
+                    var empty = document.createElement("div");
+                    empty.className = "saved-empty"; empty.textContent = "No deletion requests yet.";
+                    list.appendChild(empty); return;
+                }
+                requests.forEach(function (request) {
+                    var card = document.createElement("div"); card.className = "delete-request-item";
+                    var title = document.createElement("div"); title.className = "delete-request-title";
+                    var item = request.record_snapshot || {};
+                    var cfg = savedConfig[request.kind];
+                    title.textContent = (cfg ? request.kind.slice(0, -1) : "Record") + ": " + (cfg ? cfg.title(item) : "Saved record");
+                    var meta = document.createElement("div"); meta.className = "delete-request-meta";
+                    meta.textContent = "Requested " + (request.created_at ? new Date(request.created_at).toLocaleString() : "recently");
+                    var actions = document.createElement("div"); actions.className = "delete-request-actions";
+                    var approve = document.createElement("button"); approve.type = "button"; approve.className = "request-approve"; approve.textContent = "Delete permanently";
+                    var reject = document.createElement("button"); reject.type = "button"; reject.className = "request-reject"; reject.textContent = "Move back to Saved Details";
+                    approve.addEventListener("click", function () { resolveDeleteRequest(request, "approve"); });
+                    reject.addEventListener("click", function () { resolveDeleteRequest(request, "reject"); });
+                    actions.append(approve, reject); card.append(title, meta, actions); list.appendChild(card);
+                });
+            }
+
+            async function resolveDeleteRequest(request, decision) {
+                var choice = await openDeleteChoice("Review deletion request");
+                if (!choice || choice.action !== "admin") {
+                    flashStatus("Admin PIN is required to review deletion requests.");
+                    return;
+                }
+                try {
+                    await sharedRequest("PATCH", { action: "resolve_delete_request", requestId: request.id, decision: decision }, choice.pin);
+                    await syncSharedSaved();
+                    await loadDeleteRequests();
+                    flashStatus(decision === "approve" ? "Record deleted ✓" : "Request rejected; record remains saved ✓");
+                } catch (error) {
+                    flashStatus(error.message);
+                }
             }
 
             function renderSaved(kind) {
@@ -2307,25 +2410,23 @@
                     del.textContent = "×";
                     del.addEventListener("click", async function () {
                         if (!sharedReady) { flashStatus("Shared storage is still loading. Try again shortly."); return; }
-                        var adminPin = await requestAdminPin(cfg.title(item));
-                        if (adminPin === null) return;
+                        var choice = await openDeleteChoice(cfg.title(item));
+                        if (!choice) return;
                         try {
-                            await sharedRequest("DELETE", { kind: kind, id: item.id }, adminPin);
+                            if (choice.action === "request") {
+                                await sharedRequest("POST", { action: "request_delete", kind: kind, id: item.id, item: item });
+                                await loadDeleteRequests();
+                                flashStatus("Deletion request sent to the admin ✓");
+                                return;
+                            }
+                            await sharedRequest("DELETE", { kind: kind, id: item.id }, choice.pin);
                             saved[kind] = saved[kind].filter(function (entry) { return entry.id !== item.id; });
-                            persistSaved();
-                            renderSaved(kind);
-                            updateSuggestions();
+                            persistSaved(); renderSaved(kind); updateSuggestions();
                             flashStatus("Deleted from shared details ✓");
                         } catch (error) {
-                            document.getElementById("adminPinError").textContent = error.message || "Could not verify the administrator PIN.";
-                            // Re-open the dialog so the administrator can correct the PIN.
-                            var modal = document.getElementById("adminDeleteModal");
-                            modal.classList.add("open");
-                            modal.setAttribute("aria-hidden", "false");
-                            document.getElementById("adminDeletePin").value = "";
-                            document.getElementById("adminDeletePin").focus();
+                            flashStatus(error.message);
                         }
-                    });
+                    });             });
 
                     row.appendChild(use);
                     row.appendChild(del);
@@ -2420,6 +2521,7 @@
             Object.keys(savedConfig).forEach(renderSaved);
             updateSuggestions();
             syncSharedSaved();
+            loadDeleteRequests();
 
             generatePage();
             applyFormat();
