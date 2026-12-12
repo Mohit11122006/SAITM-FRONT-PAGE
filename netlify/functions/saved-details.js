@@ -141,8 +141,8 @@ exports.handler = async function (event) {
 
     if (event.httpMethod === "POST") {
       if (!body.item || !body.item.name) return reply(400, { error: "A record name is required." });
-      const existingRows = await supabase("save_requests?select=id&status=eq.pending&kind=eq." + encodeURIComponent(kind));
-      const pending = (existingRows || []).find(async request => request.record_snapshot && sameRecord(kind, request.record_snapshot, body.item));
+      const existingRows = await supabase("save_requests?select=record_snapshot&status=eq.pending&kind=eq." + encodeURIComponent(kind));
+      const pending = (existingRows || []).some(request => request.record_snapshot && sameRecord(kind, request.record_snapshot, body.item));
       if (pending) return reply(409, { error: "This detail is already waiting for admin approval." });
       const inserted = await supabase("save_requests?select=*", {
         method: "POST", headers: { Prefer: "return=representation" },
