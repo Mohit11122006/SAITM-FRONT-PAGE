@@ -976,6 +976,126 @@
                 box-shadow: none;
             }
         }
+        /* ---------- ADMIN DELETE MODAL ---------- */
+        .admin-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(12, 20, 34, .58);
+            backdrop-filter: blur(7px);
+        }
+        .admin-modal.open { display: flex; }
+        .admin-dialog {
+            width: min(420px, 100%);
+            padding: 28px;
+            border: 1px solid rgba(255,255,255,.7);
+            border-radius: 20px;
+            background: #fff;
+            box-shadow: 0 24px 80px rgba(0,0,0,.25);
+            animation: adminModalIn .2s ease-out;
+        }
+        @keyframes adminModalIn {
+            from { opacity: 0; transform: translateY(10px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .admin-modal-icon {
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            margin-bottom: 17px;
+            border-radius: 14px;
+            background: #fff2e8;
+            color: #c66a24;
+            font-size: 23px;
+        }
+        .admin-dialog h3 {
+            margin: 0 0 8px;
+            color: #172033;
+            font-size: 21px;
+            letter-spacing: -.35px;
+        }
+        .admin-dialog p {
+            margin: 0 0 18px;
+            color: #687386;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+        .admin-record-name {
+            margin: -5px 0 17px;
+            padding: 10px 12px;
+            overflow-wrap: anywhere;
+            border: 1px solid #e8edf4;
+            border-radius: 10px;
+            background: #f7f9fc;
+            color: #34445d;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .admin-pin-label {
+            display: block;
+            margin-bottom: 7px;
+            color: #303b4d;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .admin-pin-wrap { position: relative; }
+        .admin-pin-input {
+            width: 100%;
+            height: 46px;
+            padding: 0 72px 0 13px;
+            border: 1px solid #d6dce6;
+            border-radius: 10px;
+            outline: none;
+            color: #172033;
+            font: 15px Arial, sans-serif;
+            letter-spacing: .12em;
+        }
+        .admin-pin-input:focus {
+            border-color: #315b9b;
+            box-shadow: 0 0 0 3px rgba(49,91,155,.12);
+        }
+        .admin-pin-toggle {
+            position: absolute;
+            top: 5px;
+            right: 6px;
+            width: 58px;
+            height: 36px;
+            border-radius: 7px;
+            background: #f0f3f8;
+            color: #526078;
+            font-size: 11px;
+        }
+        .admin-pin-error {
+            min-height: 18px;
+            margin-top: 7px;
+            color: #c0392b;
+            font-size: 11px;
+        }
+        .admin-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            margin-top: 15px;
+        }
+        .admin-modal-actions button {
+            height: 40px;
+            padding: 0 16px;
+            border-radius: 9px;
+            font-size: 12px;
+        }
+        .admin-cancel { background: #eef1f5; color: #344054; }
+        .admin-confirm { background: #b83232; color: #fff; }
+        .admin-confirm:hover { background: #982727; }
+        @media(max-width:480px) {
+            .admin-dialog { padding: 23px; }
+            .admin-dialog h3 { font-size: 19px; }
+        }
+
     </style>
 </head>
 
@@ -987,6 +1107,25 @@
             <span class="creator-dot"></span>
             <span class="crafted">Crafted by <strong>MOHIT SINGH</strong></span>
         </div>
+    </div>
+
+    <div class="admin-modal" id="adminDeleteModal" aria-hidden="true">
+        <form class="admin-dialog" id="adminDeleteForm" role="dialog" aria-modal="true" aria-labelledby="adminDeleteTitle">
+            <div class="admin-modal-icon" aria-hidden="true">⌑</div>
+            <h3 id="adminDeleteTitle">Only Admin Can Delete Data</h3>
+            <p>These saved details are shared with everyone. Enter the administrator PIN to permanently delete this record.</p>
+            <div class="admin-record-name" id="adminDeleteRecord"></div>
+            <label class="admin-pin-label" for="adminDeletePin">Administrator PIN</label>
+            <div class="admin-pin-wrap">
+                <input class="admin-pin-input" id="adminDeletePin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Enter admin PIN" required>
+                <button class="admin-pin-toggle" id="adminPinToggle" type="button">Show</button>
+            </div>
+            <div class="admin-pin-error" id="adminPinError" role="alert"></div>
+            <div class="admin-modal-actions">
+                <button class="admin-cancel" id="adminDeleteCancel" type="button">Cancel</button>
+                <button class="admin-confirm" type="submit">Confirm Delete</button>
+            </div>
+        </form>
     </div>
 
     <div class="app">
@@ -2069,6 +2208,61 @@
                 return Object.keys(cfg.fields).every(function (f) { return eq(cur[f], item[f]); });
             }
 
+            function requestAdminPin(recordTitle) {
+                return new Promise(function (resolve) {
+                    var modal = document.getElementById("adminDeleteModal");
+                    var form = document.getElementById("adminDeleteForm");
+                    var input = document.getElementById("adminDeletePin");
+                    var error = document.getElementById("adminPinError");
+                    var toggle = document.getElementById("adminPinToggle");
+                    var settled = false;
+
+                    document.getElementById("adminDeleteRecord").textContent = "Record: " + recordTitle;
+                    input.value = "";
+                    input.type = "password";
+                    toggle.textContent = "Show";
+                    error.textContent = "";
+                    modal.classList.add("open");
+                    modal.setAttribute("aria-hidden", "false");
+
+                    function finish(value) {
+                        if (settled) return;
+                        settled = true;
+                        modal.classList.remove("open");
+                        modal.setAttribute("aria-hidden", "true");
+                        input.value = "";
+                        input.type = "password";
+                        form.onsubmit = null;
+                        document.getElementById("adminDeleteCancel").onclick = null;
+                        toggle.onclick = null;
+                        document.removeEventListener("keydown", onKeyDown);
+                        resolve(value);
+                    }
+                    function onKeyDown(event) {
+                        if (event.key === "Escape") finish(null);
+                    }
+                    form.onsubmit = function (event) {
+                        event.preventDefault();
+                        var pin = input.value.trim();
+                        if (!pin) {
+                            error.textContent = "Please enter the administrator PIN.";
+                            input.focus();
+                            return;
+                        }
+                        finish(pin);
+                    };
+                    document.getElementById("adminDeleteCancel").onclick = function () { finish(null); };
+                    toggle.onclick = function () {
+                        var visible = input.type === "password";
+                        input.type = visible ? "text" : "password";
+                        toggle.textContent = visible ? "Hide" : "Show";
+                        input.focus();
+                    };
+                    document.addEventListener("keydown", onKeyDown);
+                    setTimeout(function () { input.focus(); }, 40);
+                });
+            }
+
             function renderSaved(kind) {
                 var cfg = savedConfig[kind];
                 var list = document.getElementById(cfg.listId);
@@ -2112,11 +2306,9 @@
                     del.setAttribute("aria-label", "Delete " + cfg.title(item));
                     del.textContent = "×";
                     del.addEventListener("click", async function () {
-                        if (!confirm("Delete \"" + cfg.title(item) + "\" from shared saved details?")) return;
                         if (!sharedReady) { flashStatus("Shared storage is still loading. Try again shortly."); return; }
-                        var adminPin = prompt("Enter your admin PIN to delete this shared record:");
+                        var adminPin = await requestAdminPin(cfg.title(item));
                         if (adminPin === null) return;
-                        if (!adminPin.trim()) { flashStatus("Admin PIN is required"); return; }
                         try {
                             await sharedRequest("DELETE", { kind: kind, id: item.id }, adminPin);
                             saved[kind] = saved[kind].filter(function (entry) { return entry.id !== item.id; });
@@ -2125,7 +2317,13 @@
                             updateSuggestions();
                             flashStatus("Deleted from shared details ✓");
                         } catch (error) {
-                            flashStatus(error.message);
+                            document.getElementById("adminPinError").textContent = error.message || "Could not verify the administrator PIN.";
+                            // Re-open the dialog so the administrator can correct the PIN.
+                            var modal = document.getElementById("adminDeleteModal");
+                            modal.classList.add("open");
+                            modal.setAttribute("aria-hidden", "false");
+                            document.getElementById("adminDeletePin").value = "";
+                            document.getElementById("adminDeletePin").focus();
                         }
                     });
 
