@@ -1644,6 +1644,16 @@
             }
         }
 
+
+        .field-with-save { display:flex; align-items:stretch; gap:8px; min-width:0; }
+        .field-with-save > input { flex:1 1 auto; min-width:0; }
+        .inline-save-btn { flex:0 0 auto; min-width:70px; height:42px; align-self:stretch; border-radius:9px; box-shadow:0 3px 9px rgba(49,91,155,.12); }
+        .inline-save-btn[hidden] { display:none !important; }
+        @media(max-width:700px) {
+            .field-with-save { gap:7px; }
+            .inline-save-btn { min-width:64px; min-height:45px; height:auto; padding:8px 10px; font-size:11px; }
+        }
+
     </style>
 </head>
 
@@ -1791,7 +1801,10 @@
 
             <div class="field">
                 <label for="courseName">COURSE NAME</label>
-                <input id="courseName" type="text" placeholder="Enter course name">
+                <div class="field-with-save">
+                    <input id="courseName" type="text" placeholder="Enter course name">
+                    <button class="save-btn inline-save-btn" type="button" data-save="subjects" hidden>+ Save</button>
+                </div>
             </div>
 
             <div class="field">
@@ -1808,7 +1821,10 @@
 
             <div class="field">
                 <label for="teacherName">NAME</label>
-                <input id="teacherName" type="text" placeholder="Teacher name">
+                <div class="field-with-save">
+                    <input id="teacherName" type="text" placeholder="Teacher name">
+                    <button class="save-btn inline-save-btn" type="button" data-save="teachers" hidden>+ Save</button>
+                </div>
             </div>
 
             <div class="field">
@@ -1820,7 +1836,10 @@
 
             <div class="field">
                 <label for="studentName">NAME</label>
-                <input id="studentName" type="text" placeholder="Student name">
+                <div class="field-with-save">
+                    <input id="studentName" type="text" placeholder="Student name">
+                    <button class="save-btn inline-save-btn" type="button" data-save="students" hidden>+ Save</button>
+                </div>
             </div>
 
             <div class="two">
@@ -2017,7 +2036,6 @@
             <div class="saved-group">
                 <div class="saved-head">
                     <div class="section-title">Subjects</div>
-                    <button class="save-btn" type="button" data-save="subjects">+ Save current</button>
                 </div>
                 <div class="saved-list" id="savedSubjects"></div>
             </div>
@@ -2025,7 +2043,6 @@
             <div class="saved-group">
                 <div class="saved-head">
                     <div class="section-title">Teachers</div>
-                    <button class="save-btn" type="button" data-save="teachers">+ Save current</button>
                 </div>
                 <div class="saved-list" id="savedTeachers"></div>
             </div>
@@ -2033,7 +2050,6 @@
             <div class="saved-group">
                 <div class="saved-head">
                     <div class="section-title">Students</div>
-                    <button class="save-btn" type="button" data-save="students">+ Save current</button>
                 </div>
                 <div class="saved-list" id="savedStudents"></div>
             </div>
@@ -3053,6 +3069,7 @@
                     persistSaved();
                     renderSaved(kind);
                     updateSuggestions();
+                    refreshInlineSaveButtons();
                     flashStatus((replaced ? "Updated " : "Saved ") + cfg.title(item) + " for everyone ✓");
                 } catch (error) {
                     flashStatus("Could not save shared record: " + error.message);
@@ -3062,6 +3079,21 @@
             document.querySelectorAll("[data-save]").forEach(function (btn) {
                 btn.addEventListener("click", function () { saveCurrent(btn.getAttribute("data-save")); });
             });
+            // Show Save only beside complete details that are not already saved.
+            function refreshInlineSaveButtons() {
+                var subject = currentItem("subjects");
+                var teacher = currentItem("teachers");
+                var student = currentItem("students");
+                var states = {
+                    subjects: !!(subject.name && subject.code) && !saved.subjects.some(function (item) { return savedConfig.subjects.sameAs(item, subject); }),
+                    teachers: !!teacher.name && !saved.teachers.some(function (item) { return savedConfig.teachers.sameAs(item, teacher); }),
+                    students: !!student.name && !saved.students.some(function (item) { return savedConfig.students.sameAs(item, student); })
+                };
+                document.querySelectorAll(".inline-save-btn[data-save]").forEach(function (btn) {
+                    btn.hidden = !states[btn.getAttribute("data-save")];
+                });
+            }
+
 
             // Typing suggestions from saved details + auto-fill of the paired values.
             var suggestionFields = {
@@ -3108,13 +3140,17 @@
                 });
             });
 
-            ["subjectShort", "professor", "rollNo", "semSection"].forEach(function (id) {
-                document.getElementById(id).addEventListener("input", refreshActive);
+            ["courseName", "courseCode", "teacherName", "professor", "studentName", "rollNo", "semSection", "subjectShort"].forEach(function (id) {
+                document.getElementById(id).addEventListener("input", function () {
+                    refreshActive();
+                    refreshInlineSaveButtons();
+                });
             });
             document.getElementById("clearBtn").addEventListener("click", refreshActive);
 
             Object.keys(savedConfig).forEach(renderSaved);
             updateSuggestions();
+            refreshInlineSaveButtons();
             syncSharedSaved();
             loadDeleteRequests();
 
