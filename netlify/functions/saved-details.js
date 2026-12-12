@@ -94,11 +94,43 @@ exports.handler = async function (event) {
         const rows = await supabase(TABLES[kind] + "?select=*&order=created_at.desc");
         output[kind] = (rows || []).map(row => mapRow(kind, row));
       }
+      const requests = await supabase("delete_requests?select=*&order=created_at.desc");
+      output.deleteRequests = requests || [];
       return reply(200, output);
     }
 
     const body = event.body ? JSON.parse(event.body) : {};
     const kind = body.kind;
+
+    if (event.httpMethod === "POST" && body.action === "request_delete") {
+      if (!TABLES[kind] || !body.id || !body.item) return reply(400, { error: "Invalid deletion request." });
+      const existing = await supabase("delete_requests?select=id&status=eq.pending&kind=eq." + encodeURIComponent(kind) + "&record_id=eq." + encodeURIComponent(body.id));
+      if (existing && existing.length) return reply(409, { error: "A deletion request already exists for this record." });
+      const inserted = await supabase("delete_requests?select=*", {
+        method: "POST", headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ kind: kind, record_id: String(body.id), record_snapshot: body.item, status: "pending" })
+      });
+      return reply(200, { request: inserted[0] });
+    }
+
+    if (event.httpMethod === "PATCH" && body.action === "resolve_delete_request") {
+      const expectedPin = process.env.SAVED_DETAILS_ADMIN_PIN;
+      const suppliedPin = event.headers && (event.headers["x-admin-pin"] || event.headers["X-Admin-Pin"]);
+      if (!expectedPin) return reply(503, { error: "Admin PIN is not configured in Netlify yet." });
+      if (!suppliedPin || suppliedPin !== expectedPin) return reply(403, { error: "Incorrect admin PIN." });
+      if (!body.requestId || !["approve", "reject"].includes(body.decision)) return reply(400, { error: "Invalid request decision." });
+      const found = await supabase("delete_requests?select=*&id=eq." + encodeURIComponent(body.requestId));
+      const request = found && found[0];
+      if (!request) return reply(404, { error: "Deletion request not found." });
+      if (request.status !== "pending") return reply(409, { error: "This request has already been handled." });
+      if (body.decision === "approve") {
+        if (!TABLES[request.kind]) return reply(400, { error: "Invalid record type in request." });
+        await supabase(TABLES[request.kind] + "?id=eq." + encodeURIComponent(request.record_id), { method: "DELETE" });
+      }
+      await supabase("delete_requests?id=eq." + encodeURIComponent(body.requestId), { method: "DELETE" });
+      return reply(200, { resolved: true, decision: body.decision });
+    }
+
     if (!TABLES[kind]) return reply(400, { error: "Invalid record type." });
 
     if (event.httpMethod === "POST") {
