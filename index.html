@@ -212,11 +212,11 @@
         }
 
         .app {
-            width: min(1500px, 96vw);
+            width: min(1700px, 96vw);
             margin: 24px auto;
             display: grid;
-            grid-template-columns: 360px 1fr;
-            gap: 28px;
+            grid-template-columns: 360px 1fr 300px;
+            gap: 22px;
             align-items: start;
         }
 
@@ -714,6 +714,201 @@
             border-bottom: .35mm solid #111;
         }
 
+        /* ---------- SAVED DETAILS PANEL (right side) ---------- */
+
+        .saved-card {
+            position: sticky;
+            top: 16px;
+            max-height: calc(100vh - 32px);
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, .08);
+        }
+
+        .saved-card h2 {
+            margin: 0 0 5px;
+            font-size: 18px;
+        }
+
+        .saved-group {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid #eee;
+        }
+
+        .saved-group:first-of-type {
+            border-top: 0;
+            padding-top: 0;
+        }
+
+        .saved-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .saved-head .section-title {
+            margin: 0;
+        }
+
+        .save-btn {
+            height: 28px;
+            padding: 0 10px;
+            border: 1px solid #315b9b;
+            border-radius: 7px;
+            background: #315b9b;
+            color: #fff;
+            font: bold 11px Arial, sans-serif;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .save-btn:hover {
+            background: #26487c;
+        }
+
+        .saved-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .saved-item {
+            display: flex;
+            align-items: stretch;
+            border: 1px solid #d9dce1;
+            border-radius: 9px;
+            background: #f7f8fa;
+            overflow: hidden;
+            transition: .15s ease;
+        }
+
+        .saved-item:hover {
+            border-color: #315b9b;
+            background: #eef2f9;
+        }
+
+        .saved-item.active {
+            border-color: #315b9b;
+            background: #e6edf8;
+            box-shadow: 0 0 0 2px rgba(49, 91, 155, .15);
+        }
+
+        .saved-use {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 10px;
+            border: 0;
+            background: transparent;
+            text-align: left;
+            cursor: pointer;
+            color: #111;
+            font: 12px/1.35 Arial, sans-serif;
+        }
+
+        .saved-use strong {
+            display: block;
+            font-size: 13px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .saved-use span {
+            display: block;
+            color: #666;
+            font-size: 11px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .saved-del {
+            width: 32px;
+            border: 0;
+            border-left: 1px solid #e1e3e7;
+            background: transparent;
+            color: #999;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .saved-del:hover {
+            background: #fdecec;
+            color: #c0392b;
+        }
+
+        .saved-empty {
+            padding: 9px 10px;
+            border: 1px dashed #d4d7dc;
+            border-radius: 9px;
+            color: #999;
+            font: 11px/1.45 Arial, sans-serif;
+        }
+
+        .saved-note {
+            margin-top: 16px;
+            color: #888;
+            font: 10px/1.5 Arial, sans-serif;
+        }
+
+        /* Shrink the on-screen preview so the right-side panel fits (screen only) */
+        @media(max-width:1600px) and (min-width:1401px) {
+            .app > .preview-wrap .page {
+                zoom: .8;
+            }
+        }
+
+        @media(max-width:1400px) and (min-width:1301px) {
+            .app > .preview-wrap .page {
+                zoom: .68;
+            }
+        }
+
+        @media(max-width:1300px) {
+            .app {
+                grid-template-columns: 340px 1fr;
+            }
+
+            .saved-card {
+                grid-column: 1 / -1;
+                grid-row: 1;
+                position: static;
+                max-height: none;
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                column-gap: 20px;
+            }
+
+            .saved-card > h2,
+            .saved-card > .desc,
+            .saved-card > .saved-note {
+                grid-column: 1 / -1;
+            }
+
+            .saved-group,
+            .saved-group:first-of-type {
+                margin-top: 0;
+                padding-top: 0;
+                border-top: 0;
+            }
+        }
+
+        @media(max-width:700px) {
+            .saved-card {
+                grid-template-columns: 1fr;
+            }
+
+            .saved-group {
+                margin-top: 14px !important;
+            }
+        }
+
         /* Responsive */
         @media(max-width:1050px) {
             .app {
@@ -760,8 +955,13 @@
                 padding: 0;
             }
 
-            .form-card {
-                display: none;
+            .form-card,
+            .saved-card {
+                display: none !important;
+            }
+
+            .app > .preview-wrap .page {
+                zoom: 1 !important;
             }
 
             .preview-wrap {
@@ -1101,8 +1301,44 @@
             </div>
 
         </section>
-    </div>
 
+        <!-- SAVED DETAILS (right side) -->
+        <aside class="saved-card" id="savedCard">
+            <h2>Saved Details</h2>
+            <p class="desc">
+                Save details once and pick them again anytime. Saved on this device only.
+            </p>
+
+            <div class="saved-group">
+                <div class="saved-head">
+                    <div class="section-title">Subjects</div>
+                    <button class="save-btn" type="button" data-save="subjects">+ Save current</button>
+                </div>
+                <div class="saved-list" id="savedSubjects"></div>
+            </div>
+
+            <div class="saved-group">
+                <div class="saved-head">
+                    <div class="section-title">Teachers</div>
+                    <button class="save-btn" type="button" data-save="teachers">+ Save current</button>
+                </div>
+                <div class="saved-list" id="savedTeachers"></div>
+            </div>
+
+            <div class="saved-group">
+                <div class="saved-head">
+                    <div class="section-title">Students</div>
+                    <button class="save-btn" type="button" data-save="students">+ Save current</button>
+                </div>
+                <div class="saved-list" id="savedStudents"></div>
+            </div>
+
+            <p class="saved-note">
+                A subject name and its code are saved together, so typing a saved code or name fills in the other one automatically.
+            </p>
+        </aside>
+
+    </div>
 
     <script>
         (function () {
@@ -1692,6 +1928,236 @@
                 }
             );
 
+
+
+            /* ---------- SAVED DETAILS (subjects, teachers, students) ---------- */
+
+            var STORE_KEY = "frontPageSavedDetails.v1";
+
+            var savedConfig = {
+                subjects: {
+                    listId: "savedSubjects",
+                    fields: { name: "courseName", code: "courseCode", short: "subjectShort" },
+                    required: ["name", "code"],
+                    missing: "Enter both the course name and course code to save a subject",
+                    empty: "No subjects saved yet. Fill Course Name and Course Code, then click Save.",
+                    title: function (it) { return it.name; },
+                    sub: function (it) { return it.code + (it.short ? " · " + it.short : ""); },
+                    // One code = one subject and one subject = one code.
+                    sameAs: function (a, b) { return eq(a.code, b.code) || eq(a.name, b.name); }
+                },
+                teachers: {
+                    listId: "savedTeachers",
+                    fields: { name: "teacherName", designation: "professor" },
+                    required: ["name"],
+                    missing: "Enter the teacher name to save it",
+                    empty: "No teachers saved yet. Fill Submitted To, then click Save.",
+                    title: function (it) { return it.name; },
+                    sub: function (it) { return it.designation || ""; },
+                    sameAs: function (a, b) { return eq(a.name, b.name); }
+                },
+                students: {
+                    listId: "savedStudents",
+                    fields: { name: "studentName", roll: "rollNo", semSection: "semSection" },
+                    required: ["name"],
+                    missing: "Enter the student name to save it",
+                    empty: "No students saved yet. Fill Submitted By, then click Save.",
+                    title: function (it) { return it.name; },
+                    sub: function (it) {
+                        return [it.roll ? "Roll " + it.roll : "", it.semSection].filter(Boolean).join(" · ");
+                    },
+                    sameAs: function (a, b) { return eq(a.name, b.name) && eq(a.roll, b.roll); }
+                }
+            };
+
+            function eq(a, b) {
+                return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+            }
+
+            function loadSaved() {
+                var data = {};
+                try { data = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { data = {}; }
+                Object.keys(savedConfig).forEach(function (k) {
+                    if (!Array.isArray(data[k])) data[k] = [];
+                });
+                return data;
+            }
+
+            var saved = loadSaved();
+
+            function persistSaved() {
+                try {
+                    localStorage.setItem(STORE_KEY, JSON.stringify(saved));
+                    return true;
+                } catch (e) {
+                    flashStatus("Could not save — browser storage is unavailable");
+                    return false;
+                }
+            }
+
+            function flashStatus(text) {
+                var status = document.getElementById("status");
+                status.textContent = text;
+                clearTimeout(flashStatus.t);
+                flashStatus.t = setTimeout(function () { status.textContent = ""; }, 2200);
+            }
+
+            function currentItem(kind) {
+                var cfg = savedConfig[kind], item = {};
+                Object.keys(cfg.fields).forEach(function (f) { item[f] = getRaw(cfg.fields[f]); });
+                return item;
+            }
+
+            function fillItem(kind, item, skipField) {
+                var cfg = savedConfig[kind];
+                Object.keys(cfg.fields).forEach(function (f) {
+                    if (f === skipField) return;
+                    var el = document.getElementById(cfg.fields[f]);
+                    el.value = item[f] || (cfg.fields[f] === "professor" ? "Assistant Professor" : "");
+                });
+            }
+
+            function isActive(kind, item) {
+                var cur = currentItem(kind), cfg = savedConfig[kind];
+                return Object.keys(cfg.fields).every(function (f) { return eq(cur[f], item[f]); });
+            }
+
+            function renderSaved(kind) {
+                var cfg = savedConfig[kind];
+                var list = document.getElementById(cfg.listId);
+                list.replaceChildren();
+
+                if (!saved[kind].length) {
+                    var empty = document.createElement("div");
+                    empty.className = "saved-empty";
+                    empty.textContent = cfg.empty;
+                    list.appendChild(empty);
+                    return;
+                }
+
+                saved[kind].forEach(function (item, index) {
+                    var row = document.createElement("div");
+                    row.className = "saved-item" + (isActive(kind, item) ? " active" : "");
+
+                    var use = document.createElement("button");
+                    use.type = "button";
+                    use.className = "saved-use";
+                    use.title = "Use these details";
+                    var strong = document.createElement("strong");
+                    strong.textContent = cfg.title(item);
+                    use.appendChild(strong);
+                    var subText = cfg.sub(item);
+                    if (subText) {
+                        var span = document.createElement("span");
+                        span.textContent = subText;
+                        use.appendChild(span);
+                    }
+                    use.addEventListener("click", function () {
+                        fillItem(kind, item);
+                        generatePage();
+                        refreshActive();
+                    });
+
+                    var del = document.createElement("button");
+                    del.type = "button";
+                    del.className = "saved-del";
+                    del.title = "Delete";
+                    del.setAttribute("aria-label", "Delete " + cfg.title(item));
+                    del.textContent = "×";
+                    del.addEventListener("click", function () {
+                        if (!confirm("Delete \"" + cfg.title(item) + "\" from saved details?")) return;
+                        saved[kind].splice(index, 1);
+                        persistSaved();
+                        renderSaved(kind);
+                        updateSuggestions();
+                    });
+
+                    row.appendChild(use);
+                    row.appendChild(del);
+                    list.appendChild(row);
+                });
+            }
+
+            function refreshActive() {
+                Object.keys(savedConfig).forEach(function (kind) {
+                    var rows = document.getElementById(savedConfig[kind].listId).querySelectorAll(".saved-item");
+                    rows.forEach(function (row, i) {
+                        row.classList.toggle("active", !!saved[kind][i] && isActive(kind, saved[kind][i]));
+                    });
+                });
+            }
+
+            function saveCurrent(kind) {
+                var cfg = savedConfig[kind];
+                var item = currentItem(kind);
+                var ok = cfg.required.every(function (f) { return !!item[f]; });
+                if (!ok) { flashStatus(cfg.missing); return; }
+
+                var replaced = saved[kind].some(function (old) { return cfg.sameAs(old, item); });
+                saved[kind] = saved[kind].filter(function (old) { return !cfg.sameAs(old, item); });
+                saved[kind].unshift(item);
+                if (!persistSaved()) return;
+                renderSaved(kind);
+                updateSuggestions();
+                flashStatus((replaced ? "Updated " : "Saved ") + cfg.title(item) + " ✓");
+            }
+
+            document.querySelectorAll("[data-save]").forEach(function (btn) {
+                btn.addEventListener("click", function () { saveCurrent(btn.getAttribute("data-save")); });
+            });
+
+            // Typing suggestions from saved details + auto-fill of the paired values.
+            var suggestionFields = {
+                courseName: { kind: "subjects", field: "name" },
+                courseCode: { kind: "subjects", field: "code" },
+                teacherName: { kind: "teachers", field: "name" },
+                studentName: { kind: "students", field: "name" }
+            };
+
+            function updateSuggestions() {
+                Object.keys(suggestionFields).forEach(function (inputId) {
+                    var s = suggestionFields[inputId];
+                    var listId = inputId + "Suggestions";
+                    var dl = document.getElementById(listId);
+                    if (!dl) {
+                        dl = document.createElement("datalist");
+                        dl.id = listId;
+                        document.body.appendChild(dl);
+                        document.getElementById(inputId).setAttribute("list", listId);
+                    }
+                    dl.replaceChildren();
+                    var seen = {};
+                    saved[s.kind].forEach(function (item) {
+                        var v = item[s.field];
+                        if (!v || seen[v.toLowerCase()]) return;
+                        seen[v.toLowerCase()] = true;
+                        var opt = document.createElement("option");
+                        opt.value = v;
+                        dl.appendChild(opt);
+                    });
+                });
+            }
+
+            Object.keys(suggestionFields).forEach(function (inputId) {
+                var s = suggestionFields[inputId];
+                document.getElementById(inputId).addEventListener("input", function () {
+                    var value = this.value.trim();
+                    if (value) {
+                        var match = saved[s.kind].filter(function (item) { return eq(item[s.field], value); });
+                        // Only auto-fill when the match is unambiguous.
+                        if (match.length === 1) fillItem(s.kind, match[0], s.field);
+                    }
+                    refreshActive();
+                });
+            });
+
+            ["subjectShort", "professor", "rollNo", "semSection"].forEach(function (id) {
+                document.getElementById(id).addEventListener("input", refreshActive);
+            });
+            document.getElementById("clearBtn").addEventListener("click", refreshActive);
+
+            Object.keys(savedConfig).forEach(renderSaved);
+            updateSuggestions();
 
             generatePage();
             applyFormat();
