@@ -1575,6 +1575,75 @@
             }
         }
 
+
+        .preview-zoom-controls { display:none; }
+
+        @media (max-width: 700px) {
+            .saved-card { order: 0 !important; }
+            .form-card { order: 1 !important; }
+            .preview-wrap {
+                order: 2 !important;
+                display: block;
+                overflow: auto;
+                max-width: 100%;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                touch-action: pan-x pan-y;
+            }
+            .preview-zoom-controls {
+                position: sticky;
+                left: 0;
+                z-index: 5;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                width: 100%;
+                margin: 0 0 12px;
+                padding: 9px 10px;
+                border: 1px solid #e3e9f2;
+                border-radius: 13px;
+                background: rgba(255,255,255,.96);
+                box-shadow: 0 4px 14px rgba(23,39,65,.06);
+            }
+            .preview-zoom-controls button {
+                flex: 0 0 38px;
+                width: 38px;
+                min-height: 36px;
+                height: 36px;
+                padding: 0;
+                border: 1px solid #e2e7ef;
+                border-radius: 9px;
+                background: #f5f7fb;
+                color: #315b9b;
+                font-size: 19px;
+                line-height: 1;
+            }
+            .preview-zoom-controls #previewZoomFit {
+                flex-basis: 44px;
+                width: 44px;
+                font-size: 11px;
+                font-weight: 800;
+            }
+            .preview-zoom-controls input[type="range"] {
+                flex: 1;
+                min-width: 35px;
+                accent-color: #315b9b;
+            }
+            #previewZoomLabel {
+                flex: 0 0 38px;
+                color: #68758a;
+                text-align: right;
+                font: 10px Arial, sans-serif;
+                white-space: nowrap;
+            }
+            .preview-wrap .page {
+                margin: 0 auto 12px;
+                transform: none;
+                transform-origin: top center;
+                box-shadow: 0 10px 30px rgba(20,34,56,.16);
+            }
+        }
+
     </style>
 </head>
 
@@ -1835,6 +1904,14 @@
         <!-- A4 PREVIEW -->
         <section class="preview-wrap">
 
+            <div class="preview-zoom-controls" aria-label="Front page preview zoom controls">
+                <button type="button" id="previewZoomOut" aria-label="Zoom out">−</button>
+                <input type="range" id="previewZoomRange" min="0.30" max="1.50" step="0.01" value="0.42" aria-label="Preview zoom">
+                <button type="button" id="previewZoomIn" aria-label="Zoom in">+</button>
+                <button type="button" id="previewZoomFit">Fit</button>
+                <span id="previewZoomLabel">Fit</span>
+            </div>
+
             <div class="page">
 
                 <div class="page-border"></div>
@@ -1983,6 +2060,59 @@
 
     <script>
         (function () {
+
+            // Mobile preview: fit-to-width by default, with slider/buttons and pinch-to-zoom.
+            var previewZoom = 1;
+            var previewFitZoom = 1;
+            var previewPinchStart = 0;
+            var previewPinchScale = 1;
+            var previewWrap = document.querySelector(".preview-wrap");
+            var previewPage = previewWrap ? previewWrap.querySelector(".page") : null;
+            var previewRange = document.getElementById("previewZoomRange");
+            var previewZoomLabel = document.getElementById("previewZoomLabel");
+
+            function setPreviewZoom(value) {
+                if (!previewPage || !previewRange) return;
+                previewZoom = Math.max(0.30, Math.min(1.50, value));
+                previewPage.style.zoom = String(previewZoom);
+                previewRange.value = String(previewZoom);
+                if (previewZoomLabel) previewZoomLabel.textContent = Math.round(previewZoom * 100) + "%";
+            }
+
+            function fitPreviewToScreen() {
+                if (!previewPage || !previewWrap || window.innerWidth > 700) return;
+                previewFitZoom = Math.max(0.30, Math.min(1.0, (previewWrap.clientWidth - 8) / 793.7));
+                setPreviewZoom(previewFitZoom);
+                if (previewZoomLabel) previewZoomLabel.textContent = "Fit";
+            }
+
+            if (previewPage && previewWrap && previewRange) {
+                document.getElementById("previewZoomOut").addEventListener("click", function () { setPreviewZoom(previewZoom - 0.10); });
+                document.getElementById("previewZoomIn").addEventListener("click", function () { setPreviewZoom(previewZoom + 0.10); });
+                document.getElementById("previewZoomFit").addEventListener("click", fitPreviewToScreen);
+                previewRange.addEventListener("input", function () { setPreviewZoom(Number(this.value)); });
+                previewWrap.addEventListener("touchstart", function (event) {
+                    if (event.touches.length === 2) {
+                        var dx = event.touches[0].clientX - event.touches[1].clientX;
+                        var dy = event.touches[0].clientY - event.touches[1].clientY;
+                        previewPinchStart = Math.hypot(dx, dy);
+                        previewPinchScale = previewZoom;
+                    }
+                }, { passive: true });
+                previewWrap.addEventListener("touchmove", function (event) {
+                    if (event.touches.length === 2 && previewPinchStart > 0) {
+                        event.preventDefault();
+                        var dx = event.touches[0].clientX - event.touches[1].clientX;
+                        var dy = event.touches[0].clientY - event.touches[1].clientY;
+                        setPreviewZoom(previewPinchScale * (Math.hypot(dx, dy) / previewPinchStart));
+                    }
+                }, { passive: false });
+                previewWrap.addEventListener("touchend", function (event) {
+                    if (event.touches.length < 2) previewPinchStart = 0;
+                }, { passive: true });
+                window.addEventListener("resize", fitPreviewToScreen);
+                fitPreviewToScreen();
+            }
 
             function getRaw(id) {
                 var el = document.getElementById(id);
