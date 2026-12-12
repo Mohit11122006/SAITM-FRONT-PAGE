@@ -2212,8 +2212,16 @@
                         localStorage.setItem(migrationKey, "done");
                         remote = await sharedRequest("GET");
                     }
+                    var pendingDeleteKeys = {};
+                    (remote.deleteRequests || []).forEach(function (request) {
+                        if (request.status === "pending") {
+                            pendingDeleteKeys[request.kind + ":" + String(request.record_id)] = true;
+                        }
+                    });
                     Object.keys(savedConfig).forEach(function (kind) {
-                        saved[kind] = Array.isArray(remote[kind]) ? remote[kind] : [];
+                        saved[kind] = (Array.isArray(remote[kind]) ? remote[kind] : []).filter(function (item) {
+                            return !pendingDeleteKeys[kind + ":" + String(item.id)];
+                        });
                     });
                     persistSaved();
                     sharedReady = true;
@@ -2415,8 +2423,12 @@
                         try {
                             if (choice.action === "request") {
                                 await sharedRequest("POST", { action: "request_delete", kind: kind, id: item.id, item: item });
+                                saved[kind] = saved[kind].filter(function (entry) { return String(entry.id) !== String(item.id); });
+                                persistSaved();
+                                renderSaved(kind);
+                                updateSuggestions();
                                 await loadDeleteRequests();
-                                flashStatus("Deletion request sent to the admin ✓");
+                                flashStatus("Deletion request sent. Record moved to Requested to Delete ✓");
                                 return;
                             }
                             await sharedRequest("DELETE", { kind: kind, id: item.id }, choice.pin);
