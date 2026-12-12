@@ -76,7 +76,7 @@ exports.handler = async function (event) {
   const cors = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type, x-admin-pin",
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "Content-Type": "application/json"
   };
   const reply = (statusCode, body) => ({ statusCode, headers: cors, body: JSON.stringify(body) });
