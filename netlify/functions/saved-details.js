@@ -90,12 +90,14 @@ exports.handler = async function (event) {
 
     if (event.httpMethod === "GET") {
       const output = {};
-      for (const kind of Object.keys(TABLES)) {
+      // Student records are browser-local and must never be returned by this shared endpoint.
+      for (const kind of ["subjects", "teachers"]) {
         const rows = await supabase(TABLES[kind] + "?select=*&order=created_at.desc");
         output[kind] = (rows || []).map(row => mapRow(kind, row));
       }
+      output.students = [];
       const requests = await supabase("delete_requests?select=*&order=created_at.desc");
-      output.deleteRequests = requests || [];
+      output.deleteRequests = (requests || []).filter(request => request.kind !== "students");
       return reply(200, output);
     }
 
@@ -103,6 +105,7 @@ exports.handler = async function (event) {
     const kind = body.kind;
 
     if (event.httpMethod === "POST" && body.action === "request_delete") {
+      if (kind === "students") return reply(403, { error: "Student details are stored only in the current browser." });
       if (!TABLES[kind] || !body.id || !body.item) return reply(400, { error: "Invalid deletion request." });
       const existing = await supabase("delete_requests?select=id&status=eq.pending&kind=eq." + encodeURIComponent(kind) + "&record_id=eq." + encodeURIComponent(body.id));
       if (existing && existing.length) return reply(409, { error: "A deletion request already exists for this record." });
@@ -132,6 +135,7 @@ exports.handler = async function (event) {
     }
 
     if (!TABLES[kind]) return reply(400, { error: "Invalid record type." });
+    if (kind === "students") return reply(403, { error: "Student details are stored only in the current browser." });
 
     if (event.httpMethod === "POST") {
       if (!body.item || !body.item.name) return reply(400, { error: "A record name is required." });
