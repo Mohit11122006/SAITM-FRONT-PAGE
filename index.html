@@ -2061,6 +2061,19 @@
             <div class="requested-delete-panel">
                 <div class="requested-delete-heading">
                     <div>
+                        <h3>Pending Save Approvals</h3>
+                        <p>Approve or reject new shared subjects and teachers. Admin PIN required.</p>
+                    </div>
+                    <span id="saveRequestCount" class="request-count">0</span>
+                </div>
+                <div id="saveRequestsList" class="delete-requests-list">
+                    <div class="saved-empty">No pending save requests.</div>
+                </div>
+            </div>
+
+            <div class="requested-delete-panel">
+                <div class="requested-delete-heading">
+                    <div>
                         <h3>Requested to Delete</h3>
                         <p>Review requests from users. Approve deletion or restore the record.</p>
                     </div>
@@ -2829,6 +2842,7 @@
                     Object.keys(savedConfig).forEach(renderSaved);
                     updateSuggestions();
                     renderDeleteRequests(remote.deleteRequests || []);
+                    renderSaveRequests(remote.saveRequests || []);
                     flashStatus("Shared saved details are up to date ✓");
                 } catch (error) {
                     flashStatus("Shared storage unavailable: " + error.message);
@@ -2925,9 +2939,55 @@
                 try {
                     var result = await sharedRequest("GET");
                     renderDeleteRequests(result.deleteRequests || []);
+                    renderSaveRequests(result.saveRequests || []);
                 } catch (error) {
                     var list = document.getElementById("deleteRequestsList");
                     if (list) list.textContent = "Could not load deletion requests.";
+                }
+            }
+
+            function renderSaveRequests(requests) {
+                var list = document.getElementById("saveRequestsList");
+                var count = document.getElementById("saveRequestCount");
+                if (!list || !count) return;
+                count.textContent = String(requests.length);
+                list.replaceChildren();
+                if (!requests.length) {
+                    var empty = document.createElement("div");
+                    empty.className = "saved-empty";
+                    empty.textContent = "No pending save requests.";
+                    list.appendChild(empty);
+                    return;
+                }
+                requests.forEach(function (request) {
+                    var card = document.createElement("div"); card.className = "delete-request-item";
+                    var item = request.record_snapshot || {};
+                    var cfg = savedConfig[request.kind];
+                    var title = document.createElement("div"); title.className = "delete-request-title";
+                    title.textContent = (request.kind === "subjects" ? "Subject: " : "Teacher: ") + (cfg ? cfg.title(item) : "Saved detail");
+                    var meta = document.createElement("div"); meta.className = "delete-request-meta";
+                    meta.textContent = "Submitted " + (request.created_at ? new Date(request.created_at).toLocaleString() : "recently");
+                    var actions = document.createElement("div"); actions.className = "delete-request-actions";
+                    var approve = document.createElement("button"); approve.type = "button"; approve.className = "request-approve"; approve.textContent = "Approve";
+                    var reject = document.createElement("button"); reject.type = "button"; reject.className = "request-reject"; reject.textContent = "Reject";
+                    approve.addEventListener("click", function () { resolveSaveRequest(request, "approve"); });
+                    reject.addEventListener("click", function () { resolveSaveRequest(request, "reject"); });
+                    actions.append(approve, reject); card.append(title, meta, actions); list.appendChild(card);
+                });
+            }
+
+            async function resolveSaveRequest(request, decision) {
+                var choice = await openDeleteChoice("Review save request");
+                if (!choice || choice.action !== "admin") {
+                    flashStatus("Admin PIN is required to review save requests.");
+                    return;
+                }
+                try {
+                    await sharedRequest("PATCH", { action: "resolve_save_request", requestId: request.id, decision: decision }, choice.pin);
+                    await syncSharedSaved();
+                    flashStatus(decision === "approve" ? "New detail approved and shared ✓" : "Save request rejected ✓");
+                } catch (error) {
+                    flashStatus(error.message);
                 }
             }
 
@@ -3094,16 +3154,12 @@
 
                 var replaced = saved[kind].some(function (old) { return cfg.sameAs(old, item); });
                 try {
-                    var result = await sharedRequest("POST", { kind: kind, item: item });
-                    saved[kind] = saved[kind].filter(function (old) { return !cfg.sameAs(old, item); });
-                    saved[kind].unshift(result.item);
-                    persistSaved();
-                    renderSaved(kind);
-                    updateSuggestions();
+                    await sharedRequest("POST", { kind: kind, item: item });
                     refreshInlineSaveButtons();
-                    flashStatus((replaced ? "Updated " : "Saved ") + cfg.title(item) + " for everyone ✓");
+                    flashStatus("Save request submitted for admin approval ✓");
+                    await loadDeleteRequests();
                 } catch (error) {
-                    flashStatus("Could not save shared record: " + error.message);
+                    flashStatus("Could not submit save request: " + error.message);
                 }
             }
 
